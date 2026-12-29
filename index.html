@@ -1,0 +1,400 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#17243A" />
+
+    <title>منشئ الامتحانات الذكي | Smart Exam Builder</title>
+    <link rel="icon" type="image/webp" href="logo_appbar.webp">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+
+    <!-- ================= HEADER ================= -->
+
+    <header class="app-header">
+      <div class="brand">
+        <!-- <div class="brand-mark">✦</div> -->
+         <div class="brand-mark">
+  <img src="logo_appbar.webp" alt="شعار منشئ الامتحانات">
+</div>
+
+        <div>
+          منشئ الامتحانات الذكي
+
+          <small style="display: block; font: 11px Inter; color: #cbd5e1">
+            SMART EXAM BUILDER
+          </small>
+        </div>
+      </div>
+
+      <div class="header-actions">
+
+        <button class="btn btn-outline hide-mobile" id="newBtn">
+          امتحان جديد
+        </button>
+
+        <button class="btn btn-light" id="printBtn">
+          طباعة / PDF
+        </button>
+
+        <button class="btn btn-primary" id="pngBtn">
+          حفظ PNG
+        </button>
+
+      </div>
+    </header>
+
+
+    <!-- ================= WELCOME SCREEN ================= -->
+
+    <main id="welcome" class="welcome">
+
+      <div style="font-size: 46px">📘</div>
+
+      <h1>أنشئ امتحانك بطريقة أسهل</h1>
+
+      <p>
+        صمّم أوراق امتحانات رسمية وأوراق عمل، أضف الأسئلة والدرجات،
+        وشاهد النتيجة مباشرة قبل الطباعة.
+      </p>
+
+      <div class="mode-cards">
+
+        <div class="mode-card" data-mode="official">
+          <div class="emoji">🏫</div>
+
+          <h2>إنشاء امتحان رسمي كامل</h2>
+
+          <p>
+            ترويسة مدرسية، بيانات الطالب، مجموع الدرجات،
+            وتنسيق A4 للطباعة.
+          </p>
+        </div>
+
+        <div class="mode-card" data-mode="worksheet">
+          <div class="emoji">📝</div>
+
+          <h2>إنشاء ورقة عمل / سؤال منفرد</h2>
+
+          <p>
+            ابدأ مباشرة بالأسئلة دون الترويسة الرسمية.
+          </p>
+        </div>
+
+      </div>
+    </main>
+
+
+    <!-- ================= WORKSPACE ================= -->
+
+    <section id="workspace" class="workspace">
+
+      <!-- ================= EDITOR PANEL ================= -->
+
+      <div class="panel editor-panel">
+
+        <div class="panel-head">
+          <h2>⚙️ إعداد الامتحان ومحتواه</h2>
+
+          <span class="status" id="saveStatus">
+            يتم الحفظ تلقائياً
+          </span>
+        </div>
+
+        <div class="panel-body">
+
+          <!-- WIZARD COMPLETED STEPS -->
+          <div id="wizardSteps" class="wizard-steps"></div>
+
+
+          <!-- ================= OFFICIAL HEADER STEP ================= -->
+
+          <div id="headerStep" class="wizard-step">
+
+            <div id="headerFields">
+
+              <div class="divider"></div>
+
+              <div class="section-title">
+                🏫 الترويسة الرسمية
+              </div>
+
+              <div class="field-grid">
+
+                <div class="field">
+                  <label>المديرية / الإدارة التعليمية</label>
+
+                  <input
+                    id="directorate"
+                    list="directorates"
+                    placeholder="اسم المديرية"
+                  />
+
+                  <datalist id="directorates">
+                    <option>مديرية التربية والتعليم - غرب خان يونس</option>
+                    <option>مديرية التربية والتعليم - شرق خان يونس</option>
+                    <option>مديرية التربية والتعليم - رفح</option>
+                    <option>مديرية التربية والتعليم - الوسطى</option>
+                    <option>مديرية التربية والتعليم - غزة</option>
+                    <option>مديرية التربية والتعليم - الشمال</option>
+                  </datalist>
+                </div>
+
+                <div class="field">
+                  <label>اسم المدرسة</label>
+
+                  <input
+                    id="school"
+                    placeholder="اسم المدرسة"
+                  />
+                </div>
+
+                <div class="field">
+                  <label>نوع الامتحان</label>
+
+                  <select id="examType">
+                    <option>شهري</option>
+                    <option>نصف الفصل</option>
+                    <option>نهائي</option>
+                    <option>تجريبي</option>
+                    <option>اختبار قصير</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>الفصل الدراسي</label>
+
+                  <select id="semester">
+                    <option>الأول</option>
+                    <option>الثاني</option>
+                    <option>الصيفي</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>اسم المادة</label>
+
+                  <input
+                    id="subject"
+                    placeholder="مثال: الرياضيات"
+                  />
+                </div>
+
+                <div class="field">
+                  <label>العام الدراسي</label>
+
+                  <input
+                    id="year"
+                    value="2026 / 2027"
+                  />
+                </div>
+
+                <div class="field">
+                  <label>الدرجة الكلية</label>
+
+                  <input
+                    id="totalMark"
+                    type="number"
+                    min="0"
+                    value="100"
+                  />
+                </div>
+
+              </div>
+
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-primary step-save-btn"
+              id="saveHeaderBtn"
+            >
+              حفظ ومتابعة
+            </button>
+
+          </div>
+
+
+          <!-- ================= LANGUAGE STEP ================= -->
+
+          <div id="languageStep" class="wizard-step">
+
+            <div class="section-title">
+              🌐 اللغة واتجاه الورقة
+            </div>
+
+            <div class="inline">
+
+              <button class="btn btn-soft" id="arabicBtn">
+                العربية RTL
+              </button>
+
+              <button class="btn btn-soft" id="englishBtn">
+                English LTR
+              </button>
+
+              <label class="toggle">
+                <input type="checkbox" id="hindiToggle" checked />
+                أرقام عربية 
+              </label>
+
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-primary step-save-btn"
+              id="saveLanguageBtn"
+            >
+              حفظ ومتابعة
+            </button>
+
+          </div>
+
+
+          <!-- ================= QUESTIONS STEP ================= -->
+
+          <div id="questionsStep" class="wizard-step">
+
+            <div class="divider"></div>
+
+            <div class="section-title">
+              ➕ إدارة الأسئلة
+            </div>
+
+            <div class="field">
+              <label>عنوان القسم / تعليمات عامة (اختياري)</label>
+
+              <input
+                id="instructions"
+                placeholder="أجب عن جميع الأسئلة..."
+              />
+            </div>
+
+            <div id="questionsEditor"></div>
+
+
+            <!-- ADD QUESTION BUTTONS -->
+
+            <div class="add-row">
+
+              <button class="btn btn-primary" data-add="mcq">
+                ＋ اختر الإجابة
+              </button>
+
+              <button class="btn btn-soft" data-add="tf">
+                ＋ صح / خطأ
+              </button>
+
+              <button class="btn btn-soft" data-add="complete">
+                ＋ أكمل الفراغ
+              </button>
+
+              <button class="btn btn-soft" data-add="essay">
+                ＋ مقالي / حل
+              </button>
+
+              <button class="btn btn-soft" data-add="passage">
+                ＋ قطعة فهم
+              </button>
+
+              <button class="btn btn-soft" data-add="wordbank">
+                ＋ صندوق كلمات
+              </button>
+
+              <button class="btn btn-soft" data-add="bonus">
+                ＋ سؤال إضافي
+              </button>
+
+            </div>
+
+
+            <!-- SCORE -->
+
+            <div
+              id="scoreStatus"
+              class="score-strip"
+            >
+              مجموع درجات الأسئلة: 0 من 100
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary step-save-btn"
+              id="saveQuestionsBtn"
+            >
+              حفظ ومتابعة
+            </button>
+
+          </div>
+
+        </div>
+      </div>
+
+
+      <!-- ================= PREVIEW PANEL ================= -->
+
+      <div class="panel preview-panel">
+
+        <div class="panel-head">
+
+          <h2>👁️ معاينة ورقة A4</h2>
+
+          <span class="status">
+            تحديث مباشر
+          </span>
+
+        </div>
+
+        <div class="preview-wrap">
+
+          <article
+            id="paper"
+            class="paper"
+            dir="rtl"
+          ></article>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- ================= MOBILE TABBAR ================= -->
+
+    <div class="tabbar" id="tabbar">
+
+      <button class="btn btn-soft" id="editTab">
+        ✎ التعديل
+      </button>
+
+      <button class="btn btn-primary" id="previewTab">
+        👁 المعاينة
+      </button>
+
+    </div>
+
+
+    <!-- ================= JAVASCRIPT LIBRARIES ================= -->
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- Main JavaScript -->
+    <script src="script.js"></script>
+
+  </body>
+</html>

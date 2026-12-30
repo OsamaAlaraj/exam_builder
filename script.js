@@ -16,7 +16,6 @@ const state = {
   lang: "ar",
   hindi: true,
 
-  // كل عنصر سؤال رئيسي مستقل وله فقراته
   questions: [],
 
   logo: "",
@@ -64,6 +63,7 @@ const questionTypes = {
   tf: "صح أو خطأ",
   complete: "أكمل الفراغ",
   essay: "مقالي / حل",
+  match: "وصل",
   passage: "قطعة فهم",
   wordbank: "صندوق كلمات",
   bonus: "سؤال إضافي",
@@ -74,12 +74,12 @@ const questionDefaults = {
   tf: "ضع إشارة صح أو خطأ",
   complete: "أكمل الفراغ",
   essay: "أجب عن الأسئلة التالية",
+  match: "وصل بين العبارات",
   passage: "قطعة الفهم والاستيعاب",
   wordbank: "صندوق الكلمات",
   bonus: "السؤال الإضافي",
 };
 
-// مهم: لا نستخدم نصاً يحتوي على مسافات بين الحروف
 const optionLetters = ["أ", "ب", "ج", "د"];
 
 /* =========================================
@@ -153,8 +153,9 @@ function getQuestion(id) {
   return state.questions.find((q) => q.id === id);
 }
 
+// قطعة الفهم فقط تعتبر نوع محتوى بلا فقرات
 function isContentType(type) {
-  return ["passage", "wordbank"].includes(type);
+  return type === "passage";
 }
 
 function isQuestionTypeAlreadyUsed(type) {
@@ -184,16 +185,18 @@ function makeQuestion(type, title = "", count = 1) {
     id: createId(),
     type,
 
-    title: title || questionDefaults[type] || "سؤال جديد",
+    title: title || questionDefaults[type] || "سؤال جديد", 
 
-    // الدرجة اختيارية
     mark: "",
 
     count: safeCount,
 
     items: Array.from(
       { length: safeCount },
-      () => makeItem(type),
+      () => ({
+        ...makeItem(type),
+        ...(type === "match" ? { matchText: "" } : {}),
+      }),
     ),
 
     lines: 3,
@@ -204,7 +207,6 @@ function makeQuestion(type, title = "", count = 1) {
     words: "",
     image: "",
 
-    // لا يطوى السؤال إلا بعد إنهائه
     completed: false,
   };
 }
@@ -241,7 +243,8 @@ function normalizeQuestion(old) {
     completed: old.completed === true,
   };
 
-  if (isContentType(type)) {
+  // قطعة الفهم فقط لا تحتوي على فقرات
+  if (type === "passage") {
     q.count = 0;
     q.items = [];
     return q;
@@ -309,7 +312,6 @@ function normalizeQuestion(old) {
 ========================================= */
 
 function addQuestion(type) {
-  // التحقق من وجود النوع مسبقاً
   if (isQuestionTypeAlreadyUsed(type)) {
     const typeName = questionTypes[type] || "هذا النوع";
 
@@ -323,39 +325,10 @@ function addQuestion(type) {
     return;
   }
 
-  const title = prompt(
-    "اكتب عنوان السؤال الرئيسي:",
-    questionDefaults[type] || "سؤال جديد",
-  );
+  const title = questionDefaults[type] || "سؤال جديد";
 
-  if (title === null) return;
-
-  if (!title.trim()) {
-    alert("يرجى كتابة عنوان السؤال الرئيسي.");
-    return;
-  }
-
-  let count = 1;
-
-  if (!isContentType(type)) {
-    const answer = prompt(
-      "كم فقرة يحتوي هذا السؤال الرئيسي؟",
-      "3",
-    );
-
-    if (answer === null) return;
-
-    count = Number(answer);
-
-    if (
-      !Number.isInteger(count) ||
-      count < 1 ||
-      count > 20
-    ) {
-      alert("يرجى إدخال عدد صحيح من 1 إلى 20.");
-      return;
-    }
-  }
+  // الأسئلة العادية وصندوق الكلمات تبدأ بثلاث فقرات
+  const count = isContentType(type) ? 1 : 3;
 
   const q = makeQuestion(type, title.trim(), count);
 
@@ -366,7 +339,6 @@ function addQuestion(type) {
   renderWizardSummary();
   save();
 }
-
 
 function updateQ(id, key, value) {
   const q = getQuestion(id);
@@ -473,8 +445,6 @@ function deleteQ(id) {
    6. QUESTION COMPLETION
 ========================================= */
 
-// التحقق من أن جميع أجزاء السؤال مكتملة
-
 function validateQuestion(q) {
   if (!q.title || !q.title.trim()) {
     return "يرجى كتابة عنوان السؤال الرئيسي.";
@@ -500,6 +470,22 @@ function validateQuestion(q) {
       return "يرجى إضافة كلمات إلى صندوق الكلمات.";
     }
 
+    if (!q.items || !q.items.length) {
+      return "يرجى إضافة فقرة واحدة على الأقل.";
+    }
+
+    for (let i = 0; i < q.items.length; i++) {
+      const item = q.items[i];
+
+      if (!item.text || !item.text.trim()) {
+        return `يرجى كتابة نص الفقرة رقم ${i + 1}.`;
+      }
+
+      if (!/_{2,}/.test(item.text)) {
+        return `يرجى وضع فراغ في الفقرة رقم ${i + 1} باستخدام زر وضع الفراغ.`;
+      }
+    }
+
     return "";
   }
 
@@ -515,7 +501,6 @@ function validateQuestion(q) {
       return `يرجى كتابة نص الفقرة رقم ${i + 1}.`;
     }
 
-    // يجب إدخال الخيارات الأربعة
     if (q.type === "mcq") {
       const options = item.options || [];
 
@@ -529,8 +514,6 @@ function validateQuestion(q) {
 
   return "";
 }
-
-// إنهاء السؤال وطيّه
 
 function finishQuestion(id) {
   const q = getQuestion(id);
@@ -552,8 +535,6 @@ function finishQuestion(id) {
   save();
 }
 
-// إعادة فتح السؤال للتعديل
-
 function editQuestion(id) {
   const q = getQuestion(id);
 
@@ -565,7 +546,6 @@ function editQuestion(id) {
   renderPaper();
   save();
 
-  // الانتقال إلى السؤال المفتوح
   requestAnimationFrame(() => {
     const card = document.querySelector(
       `.question-card[data-id="${id}"]`,
@@ -588,110 +568,105 @@ function editorQuestion(q, index) {
   const contentType = isContentType(q.type);
 
   // السؤال المكتمل يظهر مطوياً
-  // السؤال المكتمل يظهر مطوياً بتنسيق مرتب
-if (q.completed) {
-  const details = [];
+  if (q.completed) {
+    const details = [];
 
-  if (contentType) {
-    details.push(
-      q.type === "passage"
-        ? "قطعة فهم واستيعاب"
-        : "صندوق كلمات"
-    );
-  } else {
-    details.push(`${num(q.items.length)} فقرات`);
-  }
+    if (contentType) {
+      details.push("قطعة فهم واستيعاب");
+    } else {
+      details.push(`${num(q.items.length)} فقرات`);
+    }
 
-  if (q.mark !== "" && Number(q.mark) > 0) {
-    details.push(`${num(q.mark)} درجات`);
-  }
+    if (q.mark !== "" && Number(q.mark) > 0) {
+      details.push(`${num(q.mark)} درجات`);
+    }
 
-  return `
-    <div class="question-card question-card-completed"
-         data-id="${q.id}">
+    return `
+      <div class="question-card question-card-completed"
+           data-id="${q.id}">
 
-      <div class="completed-question-header">
+        <div class="completed-question-header">
 
-        <div class="completed-question-heading">
+          <div class="completed-question-heading">
 
-          <strong class="completed-question-number">
-            ${num(index + 1)}. ${escapeHTML(typeName)}
-          </strong>
+            <strong class="completed-question-number">
+              ${num(index + 1)}. ${escapeHTML(typeName)}
+            </strong>
 
-          <span class="question-completed-label">
-            ✓ مكتمل
-          </span>
-
-        </div>
-
-        <div class="completed-question-tools">
-
-          <button
-            type="button"
-            class="icon-btn"
-            data-move="-1"
-            data-id="${q.id}"
-            title="تحريك للأعلى">
-            ↑
-          </button>
-
-          <button
-            type="button"
-            class="icon-btn"
-            data-move="1"
-            data-id="${q.id}"
-            title="تحريك للأسفل">
-            ↓
-          </button>
-
-          <button
-            type="button"
-            class="icon-btn"
-            data-delete="${q.id}"
-            title="حذف السؤال">
-            حذف ✕
-          </button>
-
-        </div>
-
-      </div>
-
-      <div class="completed-question-body">
-
-        <div class="completed-question-meta">
-
-          <span class="completed-question-type">
-            ${escapeHTML(typeName)}
-          </span>
-
-          ${details.map(detail => `
-            <span class="completed-question-detail">
-              ${escapeHTML(detail)}
+            <span class="question-completed-label">
+              ✓ مكتمل
             </span>
-          `).join("")}
+
+          </div>
+
+          <div class="completed-question-tools">
+
+            <button
+              type="button"
+              class="icon-btn"
+              data-move="-1"
+              data-id="${q.id}"
+              title="تحريك للأعلى">
+              ↑
+            </button>
+
+            <button
+              type="button"
+              class="icon-btn"
+              data-move="1"
+              data-id="${q.id}"
+              title="تحريك للأسفل">
+              ↓
+            </button>
+
+            <button
+              type="button"
+              class="icon-btn"
+              data-delete="${q.id}"
+              title="حذف السؤال">
+              حذف ✕
+            </button>
+
+          </div>
 
         </div>
 
-        <div class="completed-question-title">
-          ${escapeHTML(q.title)}
-        </div>
+        <div class="completed-question-body">
 
-        <div class="completed-question-actions">
+          <div class="completed-question-meta">
 
-          <button
-            type="button"
-            class="btn btn-soft question-edit-btn"
-            data-edit-question="${q.id}">
-            ✎ تعديل السؤال
-          </button>
+            <span class="completed-question-type">
+              ${escapeHTML(typeName)}
+            </span>
+
+            ${details.map(detail => `
+              <span class="completed-question-detail">
+                ${escapeHTML(detail)}
+              </span>
+            `).join("")}
+
+          </div>
+
+          <div class="completed-question-title">
+            ${escapeHTML(q.title)}
+          </div>
+
+          <div class="completed-question-actions">
+
+            <button
+              type="button"
+              class="btn btn-soft question-edit-btn"
+              data-edit-question="${q.id}">
+              ✎ تعديل السؤال
+            </button>
+
+          </div>
 
         </div>
 
       </div>
-
-    </div>
-  `;
-}
+    `;
+  }
 
   let html = `
     <div class="question-card" data-id="${q.id}">
@@ -747,121 +722,120 @@ if (q.completed) {
         </div>
   `;
 
-  // عدد الفقرات والدرجة
   // عدد الفقرات والدرجة وطريقة عرض الخيارات
-if (!contentType) {
-  if (q.type === "mcq") {
-    html += `
-      <div class="field-grid mcq-settings-grid">
+  if (!contentType) {
+    if (q.type === "mcq") {
+      html += `
+        <div class="field-grid mcq-settings-grid">
 
-        <div class="field">
-          <label>عدد الفقرات التابعة للسؤال</label>
+          <div class="field">
+            <label>عدد الفقرات التابعة للسؤال</label>
 
-          <input
-            type="number"
-            min="1"
-            max="20"
-            class="q-input"
-            data-q="${q.id}"
-            data-key="count"
-            value="${q.items.length}"
-          >
-        </div>
-
-        <div class="field">
-          <label>طريقة عرض الخيارات</label>
-
-          <select
-            class="q-input"
-            data-q="${q.id}"
-            data-key="optionLayout"
-          >
-            <option
-              value="4"
-              ${q.optionLayout === "4" ? "selected" : ""}
+            <input
+              type="number"
+              min="1"
+              max="20"
+              class="q-input"
+              data-q="${q.id}"
+              data-key="count"
+              value="${q.items.length}"
             >
-              4 خيارات في سطر واحد
-            </option>
+          </div>
 
-            <option
-              value="2"
-              ${q.optionLayout !== "4" ? "selected" : ""}
+          <div class="field">
+            <label>طريقة عرض الخيارات</label>
+
+            <select
+              class="q-input"
+              data-q="${q.id}"
+              data-key="optionLayout"
             >
-              خياران في كل سطر
-            </option>
-          </select>
+              <option
+                value="4"
+                ${q.optionLayout === "4" ? "selected" : ""}
+              >
+                4 خيارات في سطر واحد
+              </option>
+
+              <option
+                value="2"
+                ${q.optionLayout !== "4" ? "selected" : ""}
+              >
+                خياران في كل سطر
+              </option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>درجة السؤال الرئيسي (اختياري)</label>
+
+            <input
+              type="number"
+              min="0"
+              class="q-input"
+              data-q="${q.id}"
+              data-key="mark"
+              value="${escapeHTML(q.mark ?? "")}"
+              placeholder="مثلاً 5"
+            >
+          </div>
+
         </div>
+      `;
+    } else {
+      html += `
+        <div class="field-grid">
 
-        <div class="field">
-          <label>درجة السؤال الرئيسي (اختياري)</label>
+          <div class="field">
+            <label>عدد الفقرات التابعة للسؤال</label>
 
-          <input
-            type="number"
-            min="0"
-            class="q-input"
-            data-q="${q.id}"
-            data-key="mark"
-            value="${escapeHTML(q.mark ?? "")}"
-            placeholder="مثلاً 5"
-          >
+            <input
+              type="number"
+              min="1"
+              max="20"
+              class="q-input"
+              data-q="${q.id}"
+              data-key="count"
+              value="${q.items.length}"
+            >
+          </div>
+
+          <div class="field">
+            <label>درجة السؤال الرئيسي (اختياري)</label>
+
+            <input
+              type="number"
+              min="0"
+              class="q-input"
+              data-q="${q.id}"
+              data-key="mark"
+              value="${escapeHTML(q.mark ?? "")}"
+              placeholder="مثلاً 5"
+            >
+          </div>
+
         </div>
-
-      </div>
-    `;
+      `;
+    }
   } else {
     html += `
-      <div class="field-grid">
+      <div class="field">
 
-        <div class="field">
-          <label>عدد الفقرات التابعة للسؤال</label>
+        <label>درجة السؤال الرئيسي (اختياري)</label>
 
-          <input
-            type="number"
-            min="1"
-            max="20"
-            class="q-input"
-            data-q="${q.id}"
-            data-key="count"
-            value="${q.items.length}"
-          >
-        </div>
-
-        <div class="field">
-          <label>درجة السؤال الرئيسي (اختياري)</label>
-
-          <input
-            type="number"
-            min="0"
-            class="q-input"
-            data-q="${q.id}"
-            data-key="mark"
-            value="${escapeHTML(q.mark ?? "")}"
-            placeholder="مثلاً 5"
-          >
-        </div>
+        <input
+          type="number"
+          min="0"
+          class="q-input"
+          data-q="${q.id}"
+          data-key="mark"
+          value="${escapeHTML(q.mark ?? "")}"
+          placeholder="مثلاً 5"
+        >
 
       </div>
     `;
   }
-} else {
-  html += `
-    <div class="field">
-
-      <label>درجة السؤال الرئيسي (اختياري)</label>
-
-      <input
-        type="number"
-        min="0"
-        class="q-input"
-        data-q="${q.id}"
-        data-key="mark"
-        value="${escapeHTML(q.mark ?? "")}"
-        placeholder="مثلاً 5"
-      >
-
-    </div>
-  `;
-} 
 
   // قطعة الفهم
   if (q.type === "passage") {
@@ -885,204 +859,207 @@ if (!contentType) {
     html += `
       <div class="field">
 
-        <label>الكلمات (افصل بينها بفاصلة)</label>
+        <label>كلمات الصندوق (افصل بين الكلمات بفاصلة)</label>
 
         <textarea
           class="q-input"
           data-q="${q.id}"
           data-key="words"
-          placeholder="apple, book, school"
+          placeholder="الشمس، القمر، الأرض، الماء، النبات..."
         >${escapeHTML(q.words)}</textarea>
+
+        <p class="hint">
+          أضف الكلمات التي سيختار منها الطالب، ويمكن أن يكون عددها أكبر من عدد الفقرات.
+        </p>
 
       </div>
     `;
   }
 
   // الفقرات التابعة
-  if (!contentType) {
+  
+if (!contentType) {
+  html += `
+    <div class="group-items-title">
+      ${q.type === "match" ? "عبارات التوصيل" : "فقرات السؤال الرئيسي"}
+    </div>
+  `;
+
+  q.items.forEach((item, itemIndex) => {
     html += `
-      <div class="group-items-title">
-        فقرات السؤال الرئيسي
-      </div>
+      <div class="sub-question-card">
+
+        <div class="sub-question-heading">
+          ${q.type === "match" ? `الصف ${num(itemIndex + 1)}` : `الفقرة ${num(itemIndex + 1)}`}
+        </div>
+
+        ${
+          q.type === "match"
+            ? `
+              <div class="field-grid">
+
+                <div class="field">
+                  <label>العمود الأول - العبارة المطلوب توصيلها</label>
+
+                  <textarea
+                    class="q-input"
+                    data-q="${q.id}"
+                    data-item="${itemIndex}"
+                    data-key="text"
+                    placeholder="اكتب العبارة الأولى"
+                  >${escapeHTML(item.text || "")}</textarea>
+                </div>
+
+                <div class="field">
+                  <label>العمود الثاني - العبارة المقابلة</label>
+
+                  <textarea
+                    class="q-input"
+                    data-q="${q.id}"
+                    data-item="${itemIndex}"
+                    data-key="matchText"
+                    placeholder="اكتب العبارة المقابلة"
+                  >${escapeHTML(item.matchText || "")}</textarea>
+                </div>
+
+              </div>
+            `
+            : `
+              <div class="field">
+
+                <label>
+                  ${
+                    q.type === "tf"
+                      ? "العبارة"
+                      : q.type === "complete" || q.type === "wordbank"
+                        ? "العبارة التي تحتوي على الفراغ"
+                        : q.type === "essay" || q.type === "bonus"
+                          ? "نص السؤال / المطلوب"
+                          : "نص السؤال"
+                  }
+                </label>
+
+                <textarea
+                  class="q-input"
+                  data-q="${q.id}"
+                  data-item="${itemIndex}"
+                  data-key="text"
+                >${escapeHTML(item.text || "")}</textarea>
+
+                ${
+                  q.type === "complete" || q.type === "wordbank"
+                    ? `
+                      <button
+                        type="button"
+                        class="btn btn-soft insert-blank-btn"
+                        data-insert-blank
+                        data-q="${q.id}"
+                        data-item="${itemIndex}"
+                      >
+                        ＋ وضع الفراغ
+                      </button>
+                    `
+                    : ""
+                }
+
+              </div>
+            `
+        }
     `;
 
-    q.items.forEach((item, itemIndex) => {
-      html += `
-        <div class="sub-question-card">
+    // خيارات الاختيار من متعدد
+    if (q.type === "mcq") {
+      html += `<div class="option-grid">`;
 
-          <div class="sub-question-heading">
-            الفقرة ${num(itemIndex + 1)}
-          </div>
+      item.options = Array.from(
+        { length: 4 },
+        (_, i) => item.options?.[i] ?? "",
+      );
 
+      item.options.forEach((option, optionIndex) => {
+        html += `
           <div class="field">
 
             <label>
-              ${
-                q.type === "tf"
-                  ? "العبارة"
-                  : q.type === "complete"
-                    ? "العبارة التي تحتوي على الفراغ"
-                    : q.type === "essay" || q.type === "bonus"
-                      ? "نص السؤال / المطلوب"
-                      : "نص السؤال"
-              }
+              الخيار ${optionLetters[optionIndex]}
             </label>
 
-            <textarea
-  class="q-input"
-  data-q="${q.id}"
-  data-item="${itemIndex}"
-  data-key="text"
->${escapeHTML(item.text)}</textarea>
-
-${
-  q.type === "complete"
-    ? `
-      <button
-        type="button"
-        class="btn btn-soft insert-blank-btn"
-        data-insert-blank
-        data-q="${q.id}"
-        data-item="${itemIndex}"
-      >
-        ＋ وضع الفراغ
-      </button>
-    `
-    : ""
-}
+            <input
+              class="q-input"
+              data-q="${q.id}"
+              data-item="${itemIndex}"
+              data-opt="${optionIndex}"
+              value="${escapeHTML(option)}"
+              placeholder="اكتب الخيار ${optionLetters[optionIndex]}"
+            >
 
           </div>
-      `;
-
-      // خيارات الاختيار من متعدد
-      if (q.type === "mcq") {
-        html += `<div class="option-grid">`;
-
-        item.options = Array.from(
-          { length: 4 },
-          (_, i) => item.options?.[i] ?? "",
-        );
-
-        item.options.forEach((option, optionIndex) => {
-          html += `
-            <div class="field">
-
-              <label>
-                الخيار ${optionLetters[optionIndex]}
-              </label>
-
-              <input
-                class="q-input"
-                data-q="${q.id}"
-                data-item="${itemIndex}"
-                data-opt="${optionIndex}"
-                value="${escapeHTML(option)}"
-                placeholder="اكتب الخيار ${optionLetters[optionIndex]}"
-              >
-
-            </div>
-          `;
-        });
-
-        html += `</div>`;
-      }
+        `;
+      });
 
       html += `</div>`;
-    });
-
-    // إعدادات الإجابة للأسئلة المقالية
-    if (q.type === "essay" || q.type === "bonus") {
-      html += `
-        <div class="field-grid">
-
-          <div class="field">
-
-            <label>عدد أسطر الإجابة</label>
-
-            <input
-              type="number"
-              min="1"
-              max="30"
-              class="q-input"
-              data-q="${q.id}"
-              data-key="lines"
-              value="${q.lines || 3}"
-            >
-
-          </div>
-
-          <div class="field">
-
-            <label>نوع مساحة الإجابة</label>
-
-            <select
-              class="q-input"
-              data-q="${q.id}"
-              data-key="answerType"
-            >
-
-              <option
-                value="dotted"
-                ${q.answerType === "dotted" ? "selected" : ""}
-              >
-                أسطر منقطة
-              </option>
-
-              <option
-                value="blank"
-                ${q.answerType === "blank" ? "selected" : ""}
-              >
-                مساحة بيضاء للحل
-              </option>
-
-              <option
-                value="four"
-                ${q.answerType === "four" ? "selected" : ""}
-              >
-                أسطر إنجليزية رباعية
-              </option>
-
-            </select>
-
-          </div>
-
-        </div>
-      `;
     }
-  }
 
-  // الصورة الاختيارية
-  html += `
+    html += `</div>`;
+  });
+
+  // إعدادات الإجابة للأسئلة المقالية
+  if (q.type === "essay" || q.type === "bonus") {
+    html += `
+      <div class="field-grid">
+
         <div class="field">
-
-          <label>صورة اختيارية للسؤال</label>
+          <label>عدد أسطر الإجابة</label>
 
           <input
-            type="file"
-            accept="image/*"
-            data-image="${q.id}"
+            type="number"
+            min="1"
+            max="30"
             class="q-input"
+            data-q="${q.id}"
+            data-key="lines"
+            value="${q.lines || 3}"
           >
-
         </div>
 
-        <div class="question-finish-area">
+        <div class="field">
+          <label>نوع مساحة الإجابة</label>
 
-          <p class="question-finish-hint">
-            بعد إدخال جميع البيانات والفقرات، اضغط على إنهاء السؤال.
-            لن يتم طي السؤال قبل اكتماله.
-          </p>
+          <select
+            class="q-input"
+            data-q="${q.id}"
+            data-key="answerType"
+          >
+            <option value="dotted" ${q.answerType === "dotted" ? "selected" : ""}>
+              أسطر منقطة
+            </option>
 
-          <button
-            type="button"
-            class="btn btn-primary question-finish-btn"
-            data-finish-question="${q.id}">
-            ✓ إنهاء السؤال
-          </button>
+            <option value="blank" ${q.answerType === "blank" ? "selected" : ""}>
+              مساحة بيضاء للحل
+            </option>
 
+            <option value="four" ${q.answerType === "four" ? "selected" : ""}>
+              أسطر إنجليزية رباعية
+            </option>
+          </select>
         </div>
 
       </div>
+    `;
+  }
+}
+
+    html += `
+    <div class="question-actions">
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        data-finish-question="${q.id}"
+      >
+        ✓ حفظ السؤال
+      </button>
+
     </div>
   `;
 
@@ -1098,19 +1075,18 @@ function renderEditor() {
     state.questions.map((q, i) => editorQuestion(q, i)).join("") ||
     '<p class="hint">لم تتم إضافة أسئلة بعد. اختر نوع السؤال من الأزرار أعلاه.</p>';
 
-  // تمييز أنواع الأسئلة المستخدمة مع إبقاء الأزرار قابلة للضغط
-$$("[data-add]").forEach((button) => {
-  const type = button.dataset.add;
-  const used = isQuestionTypeAlreadyUsed(type);
+  $$("[data-add]").forEach((button) => {
+    const type = button.dataset.add;
+    const used = isQuestionTypeAlreadyUsed(type);
 
-  button.disabled = false;
+    button.disabled = false;
 
-  button.classList.toggle("question-type-used", used);
+    button.classList.toggle("question-type-used", used);
 
-  button.title = used
-    ? "هذا النوع موجود بالفعل - اضغط لمعرفة التفاصيل"
-    : "";
-});
+    button.title = used
+      ? "هذا النوع موجود بالفعل - اضغط لمعرفة التفاصيل"
+      : "";
+  });
 
   updateScore();
 }
@@ -1299,16 +1275,75 @@ function paperQuestion(q, index) {
     `;
   }
 
-  // صندوق الكلمات
+  // سؤال التوصيل
+if (q.type === "match") {
+  body = `
+    <table class="paper-match-table">
+      <thead>
+        <tr>
+          <th>العمود الأول</th>
+          <th>العمود الثاني</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        ${(q.items || []).map((item, itemIndex) => `
+          <tr>
+            <td>
+              <span class="match-number">
+                ${num(itemIndex + 1)}.
+              </span>
+
+              ${escapeHTML(item.text || "")}
+            </td>
+
+            <td>
+              <span class="match-answer">(　　　)</span>
+
+              ${escapeHTML(item.matchText || "")}
+            </td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+  // صندوق الكلمات مع الفقرات
   if (q.type === "wordbank") {
+    const words = (q.words || "")
+      .split(/[,،]/)
+      .map((word) => word.trim())
+      .filter(Boolean);
+
     body = `
       <div class="word-bank">
 
-        ${(q.words || "")
-          .split(/[,،]/)
-          .map((word) => word.trim())
-          .filter(Boolean)
+        ${words
           .map((word) => `<span>${escapeHTML(word)}</span>`)
+          .join("")}
+
+      </div>
+
+      <div class="wordbank-questions">
+
+        ${(q.items || [])
+          .map((item, itemIndex) => `
+            <div class="paper-qline">
+
+              <span class="q-number">
+                ${num(itemIndex + 1)}.
+              </span>
+
+              <span>
+                ${escapeHTML(item.text || "").replace(
+                  /_{2,}/g,
+                  '<span class="dots"></span>'
+                )}
+              </span>
+
+            </div>
+          `)
           .join("")}
 
       </div>
@@ -1513,7 +1548,280 @@ function renderPaper() {
       }
     </div>
   `;
+
+  requestAnimationFrame(() => {
+  paginatePaper();
+});
+
 }
+
+
+/* =========================================
+   A4 PAGE PAGINATION
+========================================= */
+
+
+function paginatePaper() {
+  const paper = $("#paper");
+  if (!paper) return;
+
+  const header = paper.querySelector(".exam-header");
+  const content = paper.querySelector(".paper-content");
+  const footer = paper.querySelector(".paper-footer");
+
+  if (!content) return;
+
+  const sections = [...content.children];
+
+  paper.innerHTML = "";
+
+  let pageNumber = 0;
+  let currentPage = null;
+  let currentSection = null;
+
+  function createPage(isFirst = false) {
+    pageNumber++;
+
+    const page = document.createElement("div");
+    page.className = "paper-page";
+
+    const pageContent = document.createElement("div");
+    pageContent.className = "paper-page-content";
+
+    if (isFirst && header) {
+      pageContent.appendChild(header);
+    }
+
+    const questions = document.createElement("div");
+    questions.className = "paper-page-questions";
+
+    pageContent.appendChild(questions);
+
+    const number = document.createElement("div");
+    number.className = "paper-page-number";
+
+    number.textContent = isAr()
+      ? `صفحة ${num(pageNumber)}`
+      : `Page ${pageNumber}`;
+
+    page.appendChild(pageContent);
+    //page.appendChild(number);
+
+    paper.appendChild(page);
+
+    return {
+      page,
+      pageContent,
+      questions,
+    };
+  }
+
+  function createSection(original, heading = null) {
+    const section = document.createElement("section");
+
+    section.className = original.className;
+
+    if (heading) {
+      section.appendChild(heading);
+    }
+
+    const body = document.createElement("div");
+    body.className = "paper-group-body";
+
+    section.appendChild(body);
+    currentPage.questions.appendChild(section);
+
+    return {
+      section,
+      body,
+    };
+  }
+
+  function isOverflowing() {
+    const questions = currentPage.questions;
+
+    return (
+      questions.scrollHeight >
+      questions.clientHeight + 2
+    );
+  }
+
+  function pageHasPreviousContent() {
+    return currentPage.questions.children.length > 1;
+  }
+
+  function startContinuation(original) {
+    currentPage = createPage(false);
+    currentSection = createSection(original);
+  }
+
+  // الصفحة الأولى
+  currentPage = createPage(true);
+
+  sections.forEach((original) => {
+    const heading = original.querySelector(
+      ".paper-group-heading"
+    );
+
+    const originalBody = original.querySelector(
+      ".paper-group-body"
+    );
+
+    if (!originalBody) return;
+
+    const sectionInfo = createSection(
+      original,
+      heading
+    );
+
+    currentSection = sectionInfo;
+
+    const units = [];
+
+    // صندوق الكلمات: نحافظ على صندوق الكلمات مرة واحدة،
+    // ونقسم الفقرات إلى عناصر مستقلة.
+    if (original.classList.contains("wordbank-section") ||
+        originalBody.querySelector(".wordbank-questions")) {
+
+      const wordBank = originalBody.querySelector(".word-bank");
+      const wordQuestions = originalBody.querySelector(
+        ".wordbank-questions"
+      );
+
+      if (wordBank) {
+        units.push({
+          element: wordBank,
+          wrapper: null,
+        });
+      }
+
+      if (wordQuestions) {
+        [...wordQuestions.children].forEach((item) => {
+          units.push({
+            element: item,
+            wrapper: "wordbank-questions",
+          });
+        });
+      }
+
+      [...originalBody.children].forEach((element) => {
+        if (
+          element !== wordBank &&
+          element !== wordQuestions
+        ) {
+          units.push({
+            element,
+            wrapper: null,
+          });
+        }
+      });
+
+    } else {
+      [...originalBody.children].forEach((element) => {
+        units.push({
+          element,
+          wrapper: null,
+        });
+      });
+    }
+
+    let firstUnit = true;
+
+    units.forEach((unit) => {
+      let targetBody = currentSection.body;
+
+      // إنشاء غلاف خاص لفقرات صندوق الكلمات
+      if (unit.wrapper) {
+        let wrapper = targetBody.querySelector(
+          `.${unit.wrapper}`
+        );
+
+        if (!wrapper) {
+          wrapper = document.createElement("div");
+          wrapper.className = unit.wrapper;
+          targetBody.appendChild(wrapper);
+        }
+
+        targetBody = wrapper;
+      }
+
+      targetBody.appendChild(unit.element);
+
+      if (isOverflowing()) {
+
+        // إذا كان أول جزء من السؤال ولم يتسع،
+        // ننقل السؤال كاملاً مع عنوانه إلى الصفحة التالية.
+        if (
+          firstUnit &&
+          currentPage.questions.children.length === 1 &&
+          currentSection.section.children.length === 2
+        ) {
+          currentSection.section.remove();
+
+          currentPage = createPage(false);
+
+          currentSection = createSection(
+            original,
+            heading
+          );
+
+          let newTarget = currentSection.body;
+
+          if (unit.wrapper) {
+            let wrapper = document.createElement("div");
+            wrapper.className = unit.wrapper;
+            newTarget.appendChild(wrapper);
+            newTarget = wrapper;
+          }
+
+          newTarget.appendChild(unit.element);
+
+        } else if (pageHasPreviousContent()) {
+
+          // إزالة الجزء الذي لم يتسع
+          unit.element.remove();
+
+          // الانتقال إلى صفحة جديدة دون تكرار العنوان
+          startContinuation(original);
+
+          let newTarget = currentSection.body;
+
+          if (unit.wrapper) {
+            let wrapper = document.createElement("div");
+            wrapper.className = unit.wrapper;
+            newTarget.appendChild(wrapper);
+            newTarget = wrapper;
+          }
+
+          newTarget.appendChild(unit.element);
+        }
+      }
+
+      firstUnit = false;
+    });
+  });
+
+  // التذييل في الصفحة الأخيرة فقط
+  if (footer && currentPage) {
+    currentPage.page.appendChild(footer);
+  }
+
+  // تحديث أرقام الصفحات
+  const pages = $$("#paper .paper-page");
+
+  pages.forEach((page, index) => {
+    const number = page.querySelector(
+      ".paper-page-number"
+    );
+
+    if (number) {
+      number.textContent = isAr()
+        ? `صفحة ${num(index + 1)}`
+        : `Page ${index + 1}`;
+    }
+  });
+}
+
 
 /* =========================================
    11. WIZARD SYSTEM
@@ -1899,7 +2207,15 @@ $("#wizardSteps")?.addEventListener("click", (e) => {
 
 $$(".mode-card").forEach((card) => {
   card.addEventListener("click", () => {
+
     start(card.dataset.mode);
+
+    const tabbar = $("#tabbar");
+
+    if (tabbar) {
+      tabbar.hidden = false;
+    }
+
   });
 });
 
@@ -2044,11 +2360,9 @@ function insertBlank(button) {
 
   const blank = "________";
 
-  // تحديد مكان الإدراج
   const start = textarea.selectionStart ?? textarea.value.length;
   const end = textarea.selectionEnd ?? start;
 
-  // إدراج الفراغ مكان المؤشر
   textarea.setRangeText(
     blank,
     start,
@@ -2056,24 +2370,21 @@ function insertBlank(button) {
     "end"
   );
 
-  // تحديث بيانات السؤال وحفظها
   textarea.dispatchEvent(
     new Event("input", {
       bubbles: true,
     })
   );
 
-  // إعادة التركيز إلى صندوق الكتابة
   textarea.focus();
 }
-
 
 $("#questionsEditor")?.addEventListener("click", (e) => {
   const button = e.target.closest("button");
 
   if (!button) return;
 
-    // إدراج فراغ في سؤال أكمل الفراغ
+  // إدراج فراغ في سؤال أكمل الفراغ أو صندوق الكلمات
   if (button.hasAttribute("data-insert-blank")) {
     insertBlank(button);
     return;
@@ -2208,42 +2519,110 @@ if ($("#printBtn")) {
 }
 
 /* =========================================
-   27. EXPORT PNG
+   27. EXPORT PNG - MULTI PAGE
 ========================================= */
+
 
 if ($("#pngBtn")) {
   $("#pngBtn").onclick = async () => {
-    const paper = $("#paper");
+    const pages = $$("#paper .paper-page");
 
-    if (!paper) return;
+    if (!pages.length) {
+      alert("لا توجد صفحات لتصديرها.");
+      return;
+    }
+
+    if (typeof JSZip === "undefined") {
+      alert("تعذر تحميل مكتبة ضغط الصور.");
+      return;
+    }
+
+    const zip = new JSZip();
 
     try {
-      if (typeof html2canvas !== "function") {
-        throw new Error("html2canvas غير متوفر");
+      for (let i = 0; i < pages.length; i++) {
+
+        const targetWidth = 1923;
+        const targetHeight = 2720;
+
+        const rect = pages[i].getBoundingClientRect();
+
+        const scale = targetWidth / rect.width;
+
+        const canvas = await html2canvas(pages[i], {
+          scale,
+          backgroundColor: "#ffffff",
+          useCORS: true,
+          logging: false,
+          width: rect.width,
+          height: rect.height,
+          windowWidth: Math.max(
+            document.documentElement.clientWidth,
+            rect.width
+          ),
+        });
+
+        // ضبط الأبعاد النهائية للصورة
+        let finalCanvas = canvas;
+
+        if (
+          canvas.width !== targetWidth ||
+          canvas.height !== targetHeight
+        ) {
+          finalCanvas = document.createElement("canvas");
+
+          finalCanvas.width = targetWidth;
+          finalCanvas.height = targetHeight;
+
+          const ctx = finalCanvas.getContext("2d");
+
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, targetWidth, targetHeight);
+
+          ctx.drawImage(
+            canvas,
+            0,
+            0,
+            targetWidth,
+            targetHeight
+          );
+        }
+
+        const imageData = finalCanvas
+          .toDataURL("image/png")
+          .split(",")[1];
+
+        zip.file(
+          `page-${i + 1}.png`,
+          imageData,
+          { base64: true }
+        );
       }
 
-      const canvas = await html2canvas(paper, {
-        scale: 3,
-        backgroundColor: "#ffffff",
-        useCORS: true,
+      const blob = await zip.generateAsync({
+        type: "blob",
       });
+
+      const url = URL.createObjectURL(blob);
 
       const link = document.createElement("a");
 
-      link.download = "exam-paper.png";
-      link.href = canvas.toDataURL("image/png");
+      link.href = url;
+      link.download = "exam-pages.zip";
 
       link.click();
 
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 1500);
+
     } catch (error) {
       console.error(error);
-
-      alert(
-        "تعذر تصدير الصورة. تحقق من تحميل مكتبة html2canvas.",
-      );
+      alert("حدث خطأ أثناء تصدير صفحات الامتحان.");
     }
   };
 }
+
 
 /* =========================================
    28. NEW EXAM
@@ -2400,6 +2779,11 @@ if ($("#englishBtn")) {
     "btn-soft",
     state.lang !== "en",
   );
+}
+
+// إخفاء تبويبات الهاتف عند بداية التطبيق
+if ($("#tabbar")) {
+  $("#tabbar").hidden = true;
 }
 
 // إعادة بناء المحرر والمعاينة

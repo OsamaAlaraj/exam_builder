@@ -274,53 +274,56 @@
 
             <div class="section-title">
               ➕ إدارة الأسئلة
-            </div>
-
-            <div class="field">
-              <label>عنوان القسم / تعليمات عامة (اختياري)</label>
-
-              <input
-                id="instructions"
-                placeholder="أجب عن جميع الأسئلة..."
-              />
-            </div>
-
-            <div id="questionsEditor"></div>
+            </div> 
 
 
             <!-- ADD QUESTION BUTTONS -->
+  <div class="add-section">
+  <div class="add-header">
+    <h4 class="add-title">➕ إضافة سؤال جديد للامتحان</h4>
+    <p class="add-subtitle">اضغط على نوع السؤال المطلوب لإدراجه مباشرة في الورقة</p>
+  </div>
 
-            <div class="add-row">
+  <div class="add-grid">
+    <!-- الأسئلة الأساسية -->
+    <button class="q-type-btn primary-type" data-add="mcq">
+      <span class="q-label">اختر الإجابة</span>
+    </button>
 
-              <button class="btn btn-primary" data-add="mcq">
-                ＋ اختر الإجابة
-              </button>
+    <button class="q-type-btn primary-type" data-add="tf">
+      <span class="q-label">صح / خطأ</span>
+    </button>
 
-              <button class="btn btn-soft" data-add="tf">
-                ＋ صح / خطأ
-              </button>
+    <button class="q-type-btn primary-type" data-add="complete">
+      <span class="q-label">أكمل الفراغ</span>
+    </button>
 
-              <button class="btn btn-soft" data-add="complete">
-                ＋ أكمل الفراغ
-              </button>
+    <button class="q-type-btn primary-type" data-add="match">
+      <span class="q-label">وصل</span>
+    </button>
 
-              <button class="btn btn-soft" data-add="essay">
-                ＋ مقالي / حل
-              </button>
+    <button class="q-type-btn primary-type" data-add="essay">
+      <span class="q-label">مقالي</span>
+    </button>
 
-              <button class="btn btn-soft" data-add="passage">
-                ＋ قطعة فهم
-              </button>
+    <!-- عناصر مساعدة وإضافية -->
+      <button class="q-type-btn primary-type" data-add="passage">
+      <span class="q-label">قطعة فهم</span>
+    </button>
 
-              <button class="btn btn-soft" data-add="wordbank">
-                ＋ صندوق كلمات
-              </button>
+    <button class="q-type-btn primary-type" data-add="wordbank">
+      <span class="q-label">صندوق كلمات</span>
+    </button>
 
-              <button class="btn btn-soft" data-add="bonus">
-                ＋ سؤال إضافي
-              </button>
+    <button class="q-type-btn bonus-type" data-add="bonus">
+      <span class="q-label">سؤال إضافي</span>
+    </button>
+  </div>
+</div>
 
-            </div>
+        <!-- عرض نظام الاسئلة من جافا سكربت -->
+            
+        <div id="questionsEditor"></div>
 
 
             <!-- SCORE -->
@@ -376,7 +379,7 @@
 
     <!-- ================= MOBILE TABBAR ================= -->
 
-    <div class="tabbar" id="tabbar">
+    <div class="tabbar" id="tabbar" hidden>
 
       <button class="btn btn-soft" id="editTab">
         ✎ التعديل
@@ -392,7 +395,7 @@
     <!-- ================= JAVASCRIPT LIBRARIES ================= -->
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <!-- Main JavaScript -->
     <script src="script.js"></script>
 

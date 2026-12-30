@@ -19,7 +19,7 @@
     />
 
     <!-- CSS -->
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=3" />
   </head>
 
   <body>
@@ -356,7 +356,7 @@
 
           <h2>👁️ معاينة ورقة A4</h2>
 
-          <span class="status">
+          <span class="status" id="previewStatus">
             تحديث مباشر
           </span>
 
@@ -396,8 +396,28 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- الرياضيات: MathLive للإدخال و MathJax للعرض -->
+    <script>
+      window.MathJax = {
+        // mtextFont: يرسم الكلمة العربية قطعة واحدة بحروف متصلة
+        svg: { fontCache: "none", mtextFont: "Times New Roman, serif" },
+        startup: {
+          typeset: false,
+          ready: () => {
+            MathJax.startup.defaultReady();
+            MathJax.startup.promise.then(() =>
+              window.dispatchEvent(new Event("mathjax-ready")));
+          },
+        },
+      };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async></script>
+    <script src="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive.min.js"></script>
+
     <!-- Main JavaScript -->
-    <script src="script.js"></script>
+    <script src="translate.js?v=3"></script>
+    <script src="math.js?v=3"></script>
+    <script src="script.js?v=3"></script>
 
   </body>
 </html>

@@ -18,15 +18,10 @@ const state = {
 
   questions: [],
 
-  logo: "",
-  showLogo: true,
-
   wizardMode: null,
   wizardStep: "header",
   completedSteps: [],
 };
-
-let focusedField = null;
 
 const fields = [
   "directorate",
@@ -36,8 +31,6 @@ const fields = [
   "subject",
   "year",
   "totalMark",
-  "duration",
-  "instructions",
 ];
 
 const defaults = {
@@ -48,8 +41,6 @@ const defaults = {
   subject: "",
   year: "2026 / 2027",
   totalMark: 100,
-  duration: "",
-  instructions: "",
 };
 
 const wizardTitles = {
@@ -115,10 +106,33 @@ function isAr() {
   return state.lang === "ar";
 }
 
+// أرقام واجهة الإعدادات (لا تتأثر بلغة الورقة)
 function num(n) {
-  return isAr() && state.hindi
+  return state.hindi
     ? String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d])
     : String(n);
+}
+
+// أرقام ورقة الامتحان
+function paperNum(n) {
+  return isAr() ? num(n) : String(n);
+}
+
+// نص الورقة: يترجم عند اختيار الإنجليزية
+function tr(value) {
+  return isAr() ? String(value ?? "") : Translator.text(value);
+}
+
+// نص + صيغ رياضية كما يظهر في الورقة
+function paperText(value, blanks = false) {
+  return MathTools.rich(tr(value), { blanks, hindi: isAr() && state.hindi });
+}
+
+function splitWords(value) {
+  // لا نقسم عند الفواصل الموجودة داخل الصيغ الرياضية
+  return (String(value || "").match(/(\$[^$\n]+\$|[^,،$]|\$)+/g) || [])
+    .map((word) => word.trim())
+    .filter(Boolean);
 }
 
 function labels() {
@@ -461,10 +475,7 @@ function validateQuestion(q) {
 
   // صندوق الكلمات
   if (q.type === "wordbank") {
-    const words = (q.words || "")
-      .split(/[,،]/)
-      .map((word) => word.trim())
-      .filter(Boolean);
+    const words = splitWords(q.words);
 
     if (!words.length) {
       return "يرجى إضافة كلمات إلى صندوق الكلمات.";
@@ -562,6 +573,27 @@ function editQuestion(id) {
    7. QUESTION EDITOR
 ========================================= */
 
+const MATH_BUTTON =
+  '<button type="button" class="math-open-btn" data-math-open>∑ صيغة رياضية</button>';
+
+// معاينة صغيرة تحت أي حقل يحتوي صيغة
+function updateMathHint(field) {
+  let hint = field.nextElementSibling;
+  if (!hint?.classList.contains("field-math-preview")) hint = null;
+
+  if (!/\$[^$\n]+\$/.test(field.value)) {
+    hint?.remove();
+    return;
+  }
+
+  if (!hint) {
+    hint = document.createElement("div");
+    hint.className = "field-math-preview";
+    field.after(hint);
+  }
+  hint.innerHTML = MathTools.rich(field.value);
+}
+
 function editorQuestion(q, index) {
   const typeName = questionTypes[q.type] || "سؤال";
 
@@ -648,7 +680,7 @@ function editorQuestion(q, index) {
           </div>
 
           <div class="completed-question-title">
-            ${escapeHTML(q.title)}
+            ${MathTools.rich(q.title)}
           </div>
 
           <div class="completed-question-actions">
@@ -842,7 +874,7 @@ function editorQuestion(q, index) {
     html += `
       <div class="field">
 
-        <label>نص القطعة</label>
+        <div class="label-row"><label>نص القطعة</label>${MATH_BUTTON}</div>
 
         <textarea
           class="q-input"
@@ -859,7 +891,7 @@ function editorQuestion(q, index) {
     html += `
       <div class="field">
 
-        <label>كلمات الصندوق (افصل بين الكلمات بفاصلة)</label>
+        <div class="label-row"><label>كلمات الصندوق (افصل بين الكلمات بفاصلة)</label>${MATH_BUTTON}</div>
 
         <textarea
           class="q-input"
@@ -890,7 +922,8 @@ if (!contentType) {
       <div class="sub-question-card">
 
         <div class="sub-question-heading">
-          ${q.type === "match" ? `الصف ${num(itemIndex + 1)}` : `الفقرة ${num(itemIndex + 1)}`}
+          <span>${q.type === "match" ? `الصف ${num(itemIndex + 1)}` : `الفقرة ${num(itemIndex + 1)}`}</span>
+          ${MATH_BUTTON}
         </div>
 
         ${
@@ -1088,6 +1121,8 @@ function renderEditor() {
       : "";
   });
 
+  $$("#questionsEditor .q-input").forEach(updateMathHint);
+
   updateScore();
 }
 
@@ -1124,20 +1159,16 @@ function updateScore() {
 ========================================= */
 
 function paperQuestion(q, index) {
-  const number = num(index + 1);
+  const number = paperNum(index + 1);
 
-  const title = escapeHTML(q.title || labels().q);
+  const title = paperText(q.title || labels().q);
 
   const mark = Number(q.mark) > 0
     ? `
       <span class="group-mark">
-        (${num(q.mark)} ${isAr() ? "درجات" : "Marks"})
+        (${paperNum(q.mark)} ${isAr() ? "درجات" : "Marks"})
       </span>
     `
-    : "";
-
-  const image = q.image
-    ? `<img class="paper-image" src="${q.image}" alt="">`
     : "";
 
   let body = "";
@@ -1150,11 +1181,11 @@ function paperQuestion(q, index) {
         <div class="paper-qline">
 
           <span class="q-number">
-            ${num(itemIndex + 1)}.
+            ${paperNum(itemIndex + 1)}.
           </span>
 
           <span>
-            ${escapeHTML(item.text)}
+            ${paperText(item.text)}
           </span>
 
         </div>
@@ -1169,7 +1200,7 @@ function paperQuestion(q, index) {
               </span>
 
               <span>
-                ${escapeHTML(option)}
+                ${paperText(option)}
               </span>
 
             </div>
@@ -1187,13 +1218,13 @@ function paperQuestion(q, index) {
       <div class="paper-qline">
 
         <span class="q-number">
-          ${num(itemIndex + 1)}.
+          ${paperNum(itemIndex + 1)}.
         </span>
 
         <span class="tf-space">(　　)</span>
 
         <span>
-          ${escapeHTML(item.text)}
+          ${paperText(item.text)}
         </span>
 
       </div>
@@ -1206,14 +1237,11 @@ function paperQuestion(q, index) {
       <div class="paper-qline">
 
         <span class="q-number">
-          ${num(itemIndex + 1)}.
+          ${paperNum(itemIndex + 1)}.
         </span>
 
         <span>
-          ${escapeHTML(item.text).replace(
-            /_{2,}/g,
-            '<span class="dots"></span>',
-          )}
+          ${paperText(item.text, true)}
         </span>
 
       </div>
@@ -1228,11 +1256,11 @@ function paperQuestion(q, index) {
         <div class="paper-qline">
 
           <span class="q-number">
-            ${num(itemIndex + 1)}.
+            ${paperNum(itemIndex + 1)}.
           </span>
 
           <span>
-            ${escapeHTML(item.text)}
+            ${paperText(item.text)}
           </span>
 
         </div>
@@ -1269,9 +1297,7 @@ function paperQuestion(q, index) {
   // قطعة الفهم
   if (q.type === "passage") {
     body = `
-      <div class="passage">
-        ${escapeHTML(q.passage)}
-      </div>
+      <div class="passage">${paperText(q.passage)}</div>
     `;
   }
 
@@ -1281,8 +1307,8 @@ if (q.type === "match") {
     <table class="paper-match-table">
       <thead>
         <tr>
-          <th>العمود الأول</th>
-          <th>العمود الثاني</th>
+          <th>${isAr() ? "العمود الأول" : "Column A"}</th>
+          <th>${isAr() ? "العمود الثاني" : "Column B"}</th>
         </tr>
       </thead>
 
@@ -1291,16 +1317,16 @@ if (q.type === "match") {
           <tr>
             <td>
               <span class="match-number">
-                ${num(itemIndex + 1)}.
+                ${paperNum(itemIndex + 1)}.
               </span>
 
-              ${escapeHTML(item.text || "")}
+              ${paperText(item.text)}
             </td>
 
             <td>
               <span class="match-answer">(　　　)</span>
 
-              ${escapeHTML(item.matchText || "")}
+              ${paperText(item.matchText)}
             </td>
           </tr>
         `).join("")}
@@ -1311,16 +1337,13 @@ if (q.type === "match") {
 
   // صندوق الكلمات مع الفقرات
   if (q.type === "wordbank") {
-    const words = (q.words || "")
-      .split(/[,،]/)
-      .map((word) => word.trim())
-      .filter(Boolean);
+    const words = splitWords(q.words);
 
     body = `
       <div class="word-bank">
 
         ${words
-          .map((word) => `<span>${escapeHTML(word)}</span>`)
+          .map((word) => `<span>${paperText(word)}</span>`)
           .join("")}
 
       </div>
@@ -1332,14 +1355,11 @@ if (q.type === "match") {
             <div class="paper-qline">
 
               <span class="q-number">
-                ${num(itemIndex + 1)}.
+                ${paperNum(itemIndex + 1)}.
               </span>
 
               <span>
-                ${escapeHTML(item.text || "").replace(
-                  /_{2,}/g,
-                  '<span class="dots"></span>'
-                )}
+                ${paperText(item.text, true)}
               </span>
 
             </div>
@@ -1356,7 +1376,7 @@ if (q.type === "match") {
       <div class="paper-group-heading">
 
         <span class="paper-group-number">
-          ${isAr() ? "السؤال" : "Question"} ${number} /
+          ${isAr() ? "السؤال" : "Question"} ${number} ${isAr() ? "/" : ":"}
         </span>
 
         <span class="paper-group-title">
@@ -1370,8 +1390,6 @@ if (q.type === "match") {
       <div class="paper-group-body">
 
         ${body}
-
-        ${image}
 
       </div>
 
@@ -1394,7 +1412,13 @@ function renderPaper() {
 
   const official = state.mode === "official";
 
+  // تثبيت ارتفاع المعاينة أثناء إعادة الرسم حتى لا تقفز الصفحة وتضيع الضغطة
+  const wrap = paper.parentElement;
+  const scrollTop = wrap.scrollTop;
+  if (wrap.offsetHeight) wrap.style.height = `${wrap.offsetHeight}px`;
+
   paper.dir = dir;
+  paper.lang = state.lang;
   paper.style.textAlign = ar ? "right" : "left";
 
   let header = "";
@@ -1412,7 +1436,7 @@ function renderPaper() {
               <div class="exam-score-empty"></div>
 
               <div class="exam-score-value">
-                ${num(getVal("totalMark") || 0)}
+                ${paperNum(getVal("totalMark") || 0)}
               </div>
 
             </div>
@@ -1426,59 +1450,40 @@ function renderPaper() {
           <div class="exam-center">
 
             <div class="exam-main-title">
-
-              ${ar ? "امتحان" : "Exam"}
-
-              ${escapeHTML(getVal("examType") || l.exam)}
-
-              ${ar ? "للفصل الدراسي" : "Semester"}
-
-              ${escapeHTML(getVal("semester"))}
-
+              ${ar
+                ? `امتحان ${escapeHTML(getVal("examType") || l.exam)} للفصل الدراسي ${escapeHTML(getVal("semester"))}`
+                : `${escapeHTML(tr(getVal("examType")) || l.exam)} Exam - ${escapeHTML(tr(getVal("semester")))} Semester`}
             </div>
 
             <div class="exam-subject-title">
-
               ${ar ? "في مبحث" : "Subject:"}
-
-              ${escapeHTML(getVal("subject") || "")}
-
+              ${escapeHTML(tr(getVal("subject")))}
             </div>
 
             <div class="exam-year-title">
-
               ${ar ? "للعام الدراسي" : "Academic Year"}
-
-              ${escapeHTML(getVal("year") || "2026 / 2027")}
-
+              ${escapeHTML(tr(getVal("year") || "2026 / 2027"))}
               ${ar ? "م" : ""}
-
             </div>
 
           </div>
 
           <div class="exam-school-area">
 
-            ${
-              state.showLogo
-                ? `
-                  <img
-                    class="exam-fixed-logo"
-                    src="${state.logo || "logo.webp"}"
-                    alt="شعار وزارة التربية والتعليم"
-                  >
-                `
-                : ""
-            }
+            <img
+              class="exam-fixed-logo"
+              src="logo.webp"
+              alt="${ar ? "شعار وزارة التربية والتعليم" : "Ministry of Education logo"}"
+            >
 
             <div class="exam-school-info">
 
               <div>
-                ${escapeHTML(getVal("directorate"))}
+                ${escapeHTML(tr(getVal("directorate")))}
               </div>
 
               <div>
-                ${escapeHTML(getVal("school"))}
+                ${escapeHTML(tr(getVal("school")))}
               </div>
 
             </div>
@@ -1519,20 +1524,10 @@ function renderPaper() {
     `;
   }
 
-  const instructions = getVal("instructions")
-    ? `
-      <p style="font-weight:bold;margin:8px 0">
-        ${escapeHTML(getVal("instructions"))}
-      </p>
-    `
-    : "";
-
   paper.innerHTML = `
     ${header}
 
     <div class="paper-content">
-
-      ${instructions}
 
       ${state.questions
         .map((q, i) => paperQuestion(q, i))
@@ -1549,10 +1544,29 @@ function renderPaper() {
     </div>
   `;
 
-  requestAnimationFrame(() => {
-  paginatePaper();
-});
+  // الصفحة المخفية (تبويب التعديل في الهاتف) لا يمكن قياسها، فتُقسم عند ظهورها
+  if (paper.offsetParent) {
+    paper.style.zoom = 1;
+    paginatePaper();
+    fitPaper();
+  }
 
+  wrap.scrollTop = scrollTop;
+  wrap.style.height = "";
+}
+
+// تصغير العرض على الشاشات الضيقة دون تغيير مقاس الصفحة المستخرجة
+function fitPaper() {
+  const paper = $("#paper");
+  const wrap = paper?.parentElement;
+  if (!wrap?.clientWidth) return;
+
+  paper.style.zoom = 1;
+  const page = paper.querySelector(".paper-page");
+  if (!page) return;
+
+  const scale = (wrap.clientWidth - 40) / page.offsetWidth;
+  if (scale < 1) paper.style.zoom = scale;
 }
 
 
@@ -1575,13 +1589,10 @@ function paginatePaper() {
 
   paper.innerHTML = "";
 
-  let pageNumber = 0;
   let currentPage = null;
   let currentSection = null;
 
   function createPage(isFirst = false) {
-    pageNumber++;
-
     const page = document.createElement("div");
     page.className = "paper-page";
 
@@ -1597,16 +1608,7 @@ function paginatePaper() {
 
     pageContent.appendChild(questions);
 
-    const number = document.createElement("div");
-    number.className = "paper-page-number";
-
-    number.textContent = isAr()
-      ? `صفحة ${num(pageNumber)}`
-      : `Page ${pageNumber}`;
-
     page.appendChild(pageContent);
-    //page.appendChild(number);
-
     paper.appendChild(page);
 
     return {
@@ -1748,46 +1750,24 @@ function paginatePaper() {
       targetBody.appendChild(unit.element);
 
       if (isOverflowing()) {
+        const moveWholeQuestion = firstUnit && pageHasPreviousContent();
 
-        // إذا كان أول جزء من السؤال ولم يتسع،
-        // ننقل السؤال كاملاً مع عنوانه إلى الصفحة التالية.
-        if (
-          firstUnit &&
-          currentPage.questions.children.length === 1 &&
-          currentSection.section.children.length === 2
-        ) {
-          currentSection.section.remove();
-
-          currentPage = createPage(false);
-
-          currentSection = createSection(
-            original,
-            heading
-          );
-
-          let newTarget = currentSection.body;
-
-          if (unit.wrapper) {
-            let wrapper = document.createElement("div");
-            wrapper.className = unit.wrapper;
-            newTarget.appendChild(wrapper);
-            newTarget = wrapper;
+        // لا ننقل شيئاً إذا كان الجزء الأول وحده في صفحة فارغة (أكبر من صفحة)
+        if (moveWholeQuestion || !firstUnit) {
+          if (moveWholeQuestion) {
+            // ننقل العنوان مع أول جزء حتى لا يبقى العنوان وحيداً
+            currentSection.section.remove();
+            currentPage = createPage(false);
+            currentSection = createSection(original, heading);
+          } else {
+            unit.element.remove();
+            startContinuation(original);
           }
 
-          newTarget.appendChild(unit.element);
-
-        } else if (pageHasPreviousContent()) {
-
-          // إزالة الجزء الذي لم يتسع
-          unit.element.remove();
-
-          // الانتقال إلى صفحة جديدة دون تكرار العنوان
-          startContinuation(original);
-
           let newTarget = currentSection.body;
 
           if (unit.wrapper) {
-            let wrapper = document.createElement("div");
+            const wrapper = document.createElement("div");
             wrapper.className = unit.wrapper;
             newTarget.appendChild(wrapper);
             newTarget = wrapper;
@@ -1806,20 +1786,6 @@ function paginatePaper() {
     currentPage.page.appendChild(footer);
   }
 
-  // تحديث أرقام الصفحات
-  const pages = $$("#paper .paper-page");
-
-  pages.forEach((page, index) => {
-    const number = page.querySelector(
-      ".paper-page-number"
-    );
-
-    if (number) {
-      number.textContent = isAr()
-        ? `صفحة ${num(index + 1)}`
-        : `Page ${index + 1}`;
-    }
-  });
 }
 
 
@@ -1896,8 +1862,9 @@ function completeWizardStep(step) {
 function getHeaderSummary() {
   const school = getVal("school");
   const subject = getVal("subject");
-  const examType = getVal("examType");
-  const semester = getVal("semester");
+  const shown = (id) => $("#" + id)?.selectedOptions[0]?.textContent || "";
+  const examType = shown("examType");
+  const semester = shown("semester");
   const year = getVal("year");
 
   return [
@@ -2065,6 +2032,8 @@ function load() {
     const savedState = data.state || {};
 
     Object.assign(state, savedState);
+    delete state.logo;
+    delete state.showLogo;
 
     if (!Array.isArray(state.questions)) {
       state.questions = [];
@@ -2135,32 +2104,48 @@ function start(mode) {
 }
 
 /* =========================================
-   15. LANGUAGE
+   15. LANGUAGE (تؤثر على الورقة فقط)
 ========================================= */
+
+function syncLanguageButtons() {
+  [["#arabicBtn", "ar"], ["#englishBtn", "en"]].forEach(([selector, lang]) => {
+    $(selector)?.classList.toggle("btn-primary", state.lang === lang);
+    $(selector)?.classList.toggle("btn-soft", state.lang !== lang);
+  });
+}
+
+// خيارات القوائم المنسدلة تتبع لغة الورقة، ومكان لوحة الإعدادات لا يتغير
+function localizeDropdowns() {
+  const show = (text) => (isAr() ? text : Translator.english(text));
+
+  ["#examType", "#semester", "#directorates"].forEach((selector) => {
+    $$(`${selector} option`).forEach((option) => {
+      option.dataset.ar ||= option.textContent.trim();
+      // قيمة القائمة تبقى عربية حتى لا تتأثر البيانات المحفوظة
+      if (selector !== "#directorates") option.value = option.dataset.ar;
+      option.textContent = show(option.dataset.ar);
+      if (selector === "#directorates") option.value = option.textContent;
+    });
+  });
+
+  const directorate = $("#directorate");
+  directorate.value = isAr()
+    ? Translator.arabic(directorate.value)
+    : Translator.english(directorate.value);
+}
 
 function setLang(lang) {
   state.lang = lang;
 
-  document.documentElement.lang = lang;
-  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-
-  const arabicBtn = $("#arabicBtn");
-  const englishBtn = $("#englishBtn");
-
-  if (arabicBtn) {
-    arabicBtn.classList.toggle("btn-primary", lang === "ar");
-    arabicBtn.classList.toggle("btn-soft", lang !== "ar");
+  if (lang === "en") {
+    Translator.askConsent();
+    Translator.retry();
   }
 
-  if (englishBtn) {
-    englishBtn.classList.toggle("btn-primary", lang === "en");
-    englishBtn.classList.toggle("btn-soft", lang !== "en");
-  }
-
-  renderEditor();
+  syncLanguageButtons();
+  localizeDropdowns();
   renderPaper();
   renderWizardSummary();
-
   save();
 }
 
@@ -2239,6 +2224,8 @@ $("#questionsEditor")?.addEventListener("input", (e) => {
 
   if (!id) return;
 
+  updateMathHint(target);
+
   // تعديل نص الفقرة
   if (
     target.dataset.item !== undefined &&
@@ -2292,31 +2279,6 @@ $("#questionsEditor")?.addEventListener("change", (e) => {
       target.value,
     );
 
-    return;
-  }
-
-  // تحميل صورة السؤال
-  if (target.dataset.image) {
-    const file = target.files?.[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      alert("يرجى اختيار ملف صورة صالح.");
-      return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      updateQ(
-        target.dataset.image,
-        "image",
-        reader.result,
-      );
-    };
-
-    reader.readAsDataURL(file);
     return;
   }
 
@@ -2384,6 +2346,20 @@ $("#questionsEditor")?.addEventListener("click", (e) => {
 
   if (!button) return;
 
+  // فتح محرر الصيغ: الهدف هو آخر حقل نشط داخل نفس الفقرة، وإلا الحقل الأول
+  if (button.hasAttribute("data-math-open")) {
+    const box = button.closest(".sub-question-card") || button.closest(".field");
+    const target = box.contains(focusedField)
+      ? focusedField
+      : box.querySelector("textarea, input");
+    // إن لم يكن المؤشر داخل الحقل تُضاف الصيغة في نهاية النص
+    if (target !== focusedField) {
+      target.setSelectionRange(target.value.length, target.value.length);
+    }
+    MathTools.open(target, { hindi: isAr() && state.hindi, arabic: isAr() });
+    return;
+  }
+
   // إدراج فراغ في سؤال أكمل الفراغ أو صندوق الكلمات
   if (button.hasAttribute("data-insert-blank")) {
     insertBlank(button);
@@ -2449,14 +2425,6 @@ if ($("#englishBtn")) {
   $("#englishBtn").onclick = () => setLang("en");
 }
 
-const languageBtn = $("#languageBtn");
-
-if (languageBtn) {
-  languageBtn.onclick = () => {
-    setLang(isAr() ? "en" : "ar");
-  };
-}
-
 /* =========================================
    24. HINDI NUMBERS
 ========================================= */
@@ -2473,48 +2441,35 @@ if ($("#hindiToggle")) {
 }
 
 /* =========================================
-   25. OPTIONAL LOGO CONTROLS
-========================================= */
-
-const showLogoInput = $("#showLogo");
-
-if (showLogoInput) {
-  showLogoInput.onchange = (e) => {
-    state.showLogo = e.target.checked;
-
-    renderPaper();
-    save();
-  };
-}
-
-const logoInput = $("#logoInput");
-
-if (logoInput) {
-  logoInput.onchange = (e) => {
-    const file = e.target.files?.[0];
-
-    if (!file) return;
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      state.logo = reader.result;
-
-      renderPaper();
-      save();
-    };
-
-    reader.readAsDataURL(file);
-  };
-}
-
-/* =========================================
    26. PRINT
 ========================================= */
 
+// يضمن ظهور المعاينة واكتمال الترجمة قبل الطباعة أو التصدير
+async function preparePaper() {
+  $("#welcome")?.classList.add("hidden");
+  $("#workspace")?.classList.add("active", "show-preview");
+
+  if (!isAr()) {
+    Translator.retry();
+    renderPaper();
+    await Translator.flush();
+  }
+
+  await document.fonts.ready;
+  renderPaper();
+  await Promise.all(
+    $$("#paper img").map((img) => img.decode().catch(() => {})),
+  );
+
+  if (!isAr() && Translator.isUntranslated($("#paper").innerText)) {
+    return confirm("بعض نصوص الورقة لم تُترجم إلى الإنجليزية. هل تريد المتابعة؟");
+  }
+  return true;
+}
+
 if ($("#printBtn")) {
-  $("#printBtn").onclick = () => {
-    window.print();
+  $("#printBtn").onclick = async () => {
+    if (await preparePaper()) window.print();
   };
 }
 
@@ -2525,6 +2480,8 @@ if ($("#printBtn")) {
 
 if ($("#pngBtn")) {
   $("#pngBtn").onclick = async () => {
+    if (!(await preparePaper())) return;
+
     const pages = $$("#paper .paper-page");
 
     if (!pages.length) {
@@ -2538,6 +2495,8 @@ if ($("#pngBtn")) {
     }
 
     const zip = new JSZip();
+
+    $("#paper").style.zoom = 1; // التصدير بالمقاس الكامل
 
     try {
       for (let i = 0; i < pages.length; i++) {
@@ -2619,6 +2578,8 @@ if ($("#pngBtn")) {
     } catch (error) {
       console.error(error);
       alert("حدث خطأ أثناء تصدير صفحات الامتحان.");
+    } finally {
+      fitPaper();
     }
   };
 }
@@ -2637,9 +2598,6 @@ if ($("#newBtn")) {
     localStorage.removeItem("smartExamBuilder");
 
     state.questions = [];
-    state.logo = "";
-    state.showLogo = true;
-
     state.completedSteps = [];
     state.wizardStep = getFirstWizardStep();
     state.wizardMode = state.mode;
@@ -2647,14 +2605,6 @@ if ($("#newBtn")) {
     fields.forEach((id) => {
       setVal(id, defaults[id]);
     });
-
-    if ($("#logoInput")) {
-      $("#logoInput").value = "";
-    }
-
-    if ($("#showLogo")) {
-      $("#showLogo").checked = true;
-    }
 
     renderEditor();
     renderPaper();
@@ -2681,49 +2631,15 @@ if ($("#editTab")) {
 if ($("#previewTab")) {
   $("#previewTab").onclick = () => {
     $("#workspace")?.classList.add("show-preview");
-  };
-}
-
-/* =========================================
-   30. MATH TOOLBAR
-========================================= */
-
-if ($("#mathToolbar")) {
-  $("#mathToolbar").onclick = (e) => {
-    const button = e.target.closest("[data-symbol]");
-
-    if (!button) return;
-
-    const element = focusedField;
-
-    if (!element) {
-      alert("انقر أولاً داخل حقل نص السؤال.");
-      return;
-    }
-
-    const start = element.selectionStart ?? element.value.length;
-    const end = element.selectionEnd ?? start;
-
-    element.setRangeText(
-      button.dataset.symbol,
-      start,
-      end,
-      "end",
-    );
-
-    element.dispatchEvent(
-      new Event("input", {
-        bubbles: true,
-      }),
-    );
-
-    element.focus();
+    renderPaper();
   };
 }
 
 /* =========================================
    31. TRACK ACTIVE TEXT FIELD
 ========================================= */
+
+let focusedField = null;
 
 $("#questionsEditor")?.addEventListener("focusin", (e) => {
   if (
@@ -2741,45 +2657,14 @@ $("#questionsEditor")?.addEventListener("focusin", (e) => {
 
 load();
 
-// استعادة اللغة
-document.documentElement.lang = state.lang;
-document.documentElement.dir =
-  state.lang === "ar" ? "rtl" : "ltr";
-
 // استعادة الأرقام الهندية
 if ($("#hindiToggle")) {
   $("#hindiToggle").checked = state.hindi;
 }
 
-// استعادة حالة الشعار
-if ($("#showLogo")) {
-  $("#showLogo").checked = state.showLogo;
-}
-
 // استعادة أزرار اللغة
-if ($("#arabicBtn")) {
-  $("#arabicBtn").classList.toggle(
-    "btn-primary",
-    state.lang === "ar",
-  );
-
-  $("#arabicBtn").classList.toggle(
-    "btn-soft",
-    state.lang !== "ar",
-  );
-}
-
-if ($("#englishBtn")) {
-  $("#englishBtn").classList.toggle(
-    "btn-primary",
-    state.lang === "en",
-  );
-
-  $("#englishBtn").classList.toggle(
-    "btn-soft",
-    state.lang !== "en",
-  );
-}
+syncLanguageButtons();
+localizeDropdowns();
 
 // إخفاء تبويبات الهاتف عند بداية التطبيق
 if ($("#tabbar")) {
@@ -2795,3 +2680,13 @@ renderWizardSummary();
 
 // حفظ البنية بعد ترحيل البيانات القديمة
 save();
+
+document.addEventListener("translations-ready", renderPaper);
+document.fonts.ready.then(renderPaper);
+window.addEventListener("resize", fitPaper);
+
+// MathJax يُحمّل بعد الصفحة: نعيد الرسم عند جاهزيته
+window.addEventListener("mathjax-ready", () => {
+  renderEditor();
+  renderPaper();
+});

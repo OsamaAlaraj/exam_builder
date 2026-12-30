@@ -488,43 +488,6 @@ button {
 
 
 /* =====================================
-   10. MATH TOOLBAR
-===================================== */
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 6px 0 8px;
-}
-
-.math-btn {
-  background: #edf2f8;
-  border: 1px solid #dce3ec;
-  border-radius: 6px;
-  padding: 5px 9px;
-  color: var(--navy);
-  font-family: serif;
-  font-size: 14px;
-}
-
-.math-btn:hover {
-  background: #dfe9f6;
-}
-
-.add-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 12px;
-}
-
-.add-row .btn {
-  font-size: 12px;
-}
-
-
-/* =====================================
    11. SCORE STATUS
 ===================================== */
 
@@ -553,34 +516,6 @@ button {
   overflow: auto;
   max-height: calc(100vh - 115px);
   min-height: 500px;
-}
-
-
-/* =====================================
-   13. A4 PAPER
-===================================== */
-
-.paper {
-    position: relative;
-    box-sizing: border-box;
-    width: 210mm;
-    min-height: 297mm;
-    padding: 13mm 14mm;
-    background: #fff;
-    border: 1.5px solid #26364b;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
-}
-
-.paper::before {
-    content: "";
-    position: absolute;
-    inset: 12px;
-    border: 3px solid #000000;
-    pointer-events: none;
-}
-
-.paper[dir="rtl"] {
-  font-family: "Cairo", "Times New Roman", serif;
 }
 
 
@@ -950,12 +885,6 @@ button {
     padding: 10px;
   }
 
-  .paper {
-    transform-origin: top center;
-    width: 210mm;
-    max-width: none;
-  }
-
   .tabbar {
     display: flex;
     position: sticky;
@@ -1028,115 +957,7 @@ button {
   .wizard-edit-btn {
     padding: 6px 9px;
   }
-
-  .exam-student-info {
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .student-field {
-    font-size: 13px;
-  }
-
-  .student-name-blank {
-    min-width: 80px;
-  }
-
-  .student-grade-blank {
-    width: 45px;
-  }
 }
-
-
-/* =====================================
-   21. PRINT PAGE
-===================================== */
-
-@page {
-  size: A4;
-  margin: 0;
-}
-
-@media print {
-
-  body {
-    background: #fff;
-  }
-
-  .app-header,
-  .editor-panel,
-  .tabbar,
-  .preview-panel .panel-head {
-    display: none !important;
-  }
-
-  .workspace {
-    display: block !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-
-  .preview-panel {
-    display: block !important;
-    border: 0 !important;
-    box-shadow: none !important;
-  }
-
-  .preview-wrap {
-    padding: 0 !important;
-    overflow: visible !important;
-    max-height: none !important;
-    background: #fff !important;
-  }
-
-  .paper {
-    width: 210mm !important;
-    min-height: 297mm !important;
-    margin: 0 !important;
-    padding: 13mm 14mm !important;
-
-    /* الإطار الكامل عند الطباعة */
-    border: 1.5px solid #26364b !important;
-
-    box-shadow: none !important;
-    font-size: 12pt;
-    page-break-after: always;
-    box-sizing: border-box !important;
-  }
-
-  .paper:last-child {
-    page-break-after: auto;
-  }
-
-  .paper-section,
-  .paper-question {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .exam-header {
-    margin-bottom: 14px;
-    padding: 5px 0;
-    break-inside: avoid;
-  }
-
-  .exam-header-layout {
-    min-height: 115px;
-  }
-
-  .exam-fixed-logo {
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-
-  .exam-student-info {
-    margin-top: 10px;
-    padding-top: 7px;
-  }
-
-}
-
-
 
 
 /* =========================================
@@ -1408,24 +1229,6 @@ button {
 
 
 
-/* تثبيت عبارة نهاية الامتحان أسفل الصفحة */
-#paper {
-  display: flex;
-  flex-direction: column;
-  min-height: 1223px;
-}
-
-.paper-content {
-  flex: 1;
-}
-
-.paper-footer {
-  text-align: center;
-  padding-top: 5px;
-  font-size: 11px;
-}
-
-
 /* =========================================
    INSERT BLANK BUTTON
 ========================================= */
@@ -1539,105 +1342,6 @@ button {
 /* شبكة الأزرار المتجاوبة */
 .add-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  gap: 10px;
-}
-
-/* تصميم الزر الواحد */
-.q-type-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 12px 8px;
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-family: inherit;
-  color: #334155;
-}
-
-.q-type-btn:hover {
-  transform: translateY(-2px);
-  border-color: #3b82f6;
-  background-color: #eff6ff;
-  box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.1);
-}
-
-.q-type-btn:active {
-  transform: translateY(0);
-}
-
-/* تمييز الزر الرئيسي (اختر) */
-.q-type-btn.primary-type {
-  border-color: #93c5fd;
-  background-color: #eff6ff;
-  color: #1d4ed8;
-}
-
-/* تمييز العناصر الخاصة (قطعة فهم وصندوق كلمات) */
-.q-type-btn.special-type {
-  border-style: dashed;
-  background-color: #fefce8;
-  border-color: #fde047;
-}
-
-.q-type-btn.special-type:hover {
-  background-color: #fef9c3;
-  border-color: #eab308;
-}
-
-/* تمييز السؤال الإضافي */
-.q-type-btn.bonus-type {
-  background-color: #f0fdf4;
-  border-color: #86efac;
-}
-
-.q-icon {
-  font-size: 1.3rem;
-}
-
-.q-label {
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-
-/* حاوية قسم إضافة الأسئلة */
-.add-section {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 20px;
-}
-
-/* ترويسة القسم والعنوان */
-.add-header {
-  margin-bottom: 14px;
-  border-bottom: 1px dashed #cbd5e1;
-  padding-bottom: 10px;
-}
-
-.add-title {
-  margin: 0 0 4px 0;
-  font-size: 1.05rem;
-  color: #1e293b;
-  font-weight: 700;
-}
-
-.add-subtitle {
-  margin: 0;
-  font-size: 0.85rem;
-  color: #64748b;
-}
-
-/* شبكة الأزرار المتجاوبة */
-.add-grid {
-  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
   gap: 10px;
 }
@@ -1706,489 +1410,6 @@ button {
 
 
 
-/* =====================================
-   A4 MULTI PAGE PREVIEW
-===================================== */
-
-#paper {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 22px;
-  background: transparent;
-}
-
-/* صفحة A4 مستقلة */
-
-.paper-page {
-  width: 210mm;
-  height: 297mm;
-  box-sizing: border-box;
-  padding: 12mm;
-  background: #fff;
-  color: #000;
-  position: relative;
-  overflow: hidden;
-  flex-shrink: 0;
-
-  box-shadow: 0 3px 15px rgba(0, 0, 0, 0.13);
-}
-
-/* محتوى الصفحة */
-
-.paper-page-content {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-/* منع انقسام السؤال بين صفحتين قدر الإمكان */
-
-.paper-section {
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
-
-/* الصور داخل الورقة */
-
-.paper-page img {
-  max-width: 100%;
-}
-
-/* شاشة المعاينة */
-
-@media screen {
-  .paper-page {
-    max-width: 100%;
-  }
-}
-
-/* =====================================
-   PRINT / PDF
-===================================== */
-
-@page {
-  size: A4;
-  margin: 0;
-}
-
-@media print {
-
-  html,
-  body {
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #fff !important;
-  }
-
-  /* إخفاء واجهة التطبيق */
-
-  body * {
-    visibility: hidden;
-  }
-
-  #paper,
-  #paper * {
-    visibility: visible;
-  }
-
-  #paper {
-    display: block !important;
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 210mm !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    gap: 0 !important;
-  }
-
-  .paper-page {
-    width: 210mm !important;
-    height: 297mm !important;
-    min-height: 297mm !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 12mm !important;
-    box-shadow: none !important;
-    overflow: hidden !important;
-
-    break-after: page;
-    page-break-after: always;
-  }
-
-  .paper-page:last-child {
-    break-after: auto;
-    page-break-after: auto;
-  }
-
-  .paper-section {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-}
-
-
-
-
-/* =========================================
-   A4 PAGE LAYOUT - BORDER & PAGE NUMBER
-========================================= */
-
-/* الحاوية الرئيسية للصفحات */
-#paper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 22px;
-  width: 100%;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-  background: transparent;
-}
-
-/* إلغاء إطار الحاوية القديمة */
-#paper::before {
-  display: none;
-}
-
-/* كل صفحة A4 مستقلة */
-.paper-page {
-  position: relative;
-  width: 210mm;
-  height: 297mm;
-  min-height: 297mm;
-  flex: 0 0 auto;
-  box-sizing: border-box;
-
-  padding: 13mm 14mm 17mm;
-
-  background: #fff;
-  color: #000;
-
-  border: 1.5px solid #26364b;
-  box-shadow: 0 3px 15px rgba(0, 0, 0, 0.13);
-
-  overflow: hidden;
-}
-
-/* الإطار الداخلي */
-.paper-page::before {
-  content: "";
-  position: absolute;
-  inset: 9px;
-  border: 1px solid #26364b;
-  pointer-events: none;
-  z-index: 2;
-}
-
-/* محتوى الصفحة */
-.paper-page-content {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-}
-
-/* مساحة الأسئلة */
-.paper-page-questions {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-}
-
-/* رقم الصفحة */
-.paper-page-number {
-  position: absolute;
-  bottom: 7mm;
-  left: 0;
-  right: 0;
-  z-index: 3;
-
-  text-align: center;
-  font-family: "Cairo", sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  color: #26364b;
-}
-
-/* لا تجبر السؤال أو القسم على الانتقال كاملاً */
-.paper-section,
-.paper-question,
-.paper-sub-question {
-  break-inside: auto;
-  page-break-inside: auto;
-}
-
-/* لا تمنع انقسام سطر السؤال عند الحاجة */
-.wordbank-questions .paper-qline {
-  break-inside: auto;
-  page-break-inside: auto;
-}
-
-/* الصور لا تتجاوز حدود الصفحة */
-.paper-page img {
-  max-width: 100%;
-  height: auto;
-}
-
-/* معاينة الصفحات */
-@media screen {
-  .paper-page {
-    max-width: 100%;
-  }
-}
-
-/* الطباعة و PDF */
-@media print {
-
-  html,
-  body {
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #fff !important;
-  }
-
-  #paper {
-    display: block !important;
-    width: 210mm !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    gap: 0 !important;
-  }
-
-  .paper-page {
-    width: 210mm !important;
-    height: 297mm !important;
-    min-height: 297mm !important;
-    margin: 0 !important;
-    padding: 13mm 14mm 17mm !important;
-
-    border: 1.5px solid #26364b !important;
-    box-shadow: none !important;
-    overflow: hidden !important;
-
-    break-after: page !important;
-    page-break-after: always !important;
-  }
-
-  .paper-page:last-child {
-    break-after: auto !important;
-    page-break-after: auto !important;
-  }
-
-  .paper-page::before {
-    display: block !important;
-  }
-
-  .paper-page-number {
-    display: block !important;
-  }
-}
-
-
-
-/* =========================================
-   FULL PAGE BORDER WITH OUTER PADDING
-========================================= */
-
-.paper-page {
-  box-sizing: border-box !important;
-
-  /* مساحة بيضاء حول الإطار */
-  padding: 12mm !important;
-
-  /* الإطار الخارجي */
-  border: 1.5px solid #26364b !important;
-
-  /* ضمان ظهور الإطار كاملاً */
-  overflow: visible !important;
-
-  background: #fff !important;
-}
-
-/* الإطار الداخلي */
-.paper-page::before {
-  content: "";
-  position: absolute;
-  inset: 12px;
-  border: 1px solid #26364b;
-  pointer-events: none;
-  z-index: 5;
-}
-
-/* الطباعة والتصدير */
-@media print {
-  .paper-page {
-    padding: 12mm !important;
-    overflow: visible !important;
-    border: 1.5px solid #26364b !important;
-  }
-}
-
-
-
-/* =========================================
-   A4 PAGE - COMPLETE BORDER AND WHITE MARGIN
-========================================= */
-
-.paper-page {
-  position: relative;
-  width: 210mm;
-  height: 297mm;
-  min-height: 297mm;
-  flex: 0 0 auto;
-  box-sizing: border-box;
-
-  /* هامش داخلي حول المحتوى */
-  padding: 13mm 14mm 17mm;
-
-  background: #fff;
-  color: #000;
-
-  /* الإطار الخارجي */
-  border: 1.5px solid #26364b;
-
-  box-shadow: 0 3px 15px rgba(0,0,0,.13);
-
-  overflow: hidden;
-}
-
-/* الإطار الداخلي */
-.paper-page::before {
-  content: "";
-  position: absolute;
-  inset: 12px;
-  border: 3px solid #000000;
-  pointer-events: none;
-  z-index: 5;
-}
-
-/* محتوى الصفحة */
-.paper-page-content {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-}
-
-/* منطقة الأسئلة */
-.paper-page-questions {
-  width: 100%;
-  box-sizing: border-box;
-  flex: 1;
-  min-height: 0;
-}
-
-/* رقم الصفحة */
-.paper-page-number {
-  position: absolute;
-  bottom: 7mm;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-family: "Cairo", sans-serif;
-  font-size: 11px;
-  font-weight: bold;
-  color: #26364b;
-  z-index: 6;
-}
-
-/* إبعاد الإطار عن حافة الصورة أثناء التصدير */
-@media screen {
-  #paper {
-    padding: 12px !important;
-    box-sizing: border-box;
-  }
-}
-
-@media print {
-  #paper {
-    padding: 0 !important;
-    gap: 0 !important;
-  }
-
-  .paper-page {
-    width: 210mm !important;
-    height: 297mm !important;
-    min-height: 297mm !important;
-    margin: 0 !important;
-    break-after: page;
-    page-break-after: always;
-    box-shadow: none !important;
-    overflow: hidden !important;
-  }
-
-  .paper-page:last-child {
-    break-after: auto;
-    page-break-after: auto;
-  }
-}
-
-
-
-/* =========================================
-   CONTINUOUS QUESTIONS ACROSS A4 PAGES
-========================================= */
-
-.paper-page {
-  display: flex;
-  flex-direction: column;
-}
-
-.paper-page-content {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  height: 100%;
-}
-
-.paper-page-content > .exam-header {
-  flex: 0 0 auto;
-}
-
-.paper-page-questions {
-  flex: 1;
-  min-height: 0;
-  overflow: visible;
-}
-
-/* السماح بانتقال أجزاء السؤال */
-.paper-section {
-  break-inside: auto;
-  page-break-inside: auto;
-}
-
-.paper-group-heading {
-  break-after: avoid;
-  page-break-after: avoid;
-}
-
-/* لا تقطع الخيار الواحد بين صفحتين */
-.paper-sub-question {
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
-
-/* فقرات صندوق الكلمات */
-.wordbank-questions {
-  display: block;
-}
-
-.wordbank-questions .paper-qline {
-  break-inside: avoid;
-  page-break-inside: avoid;
-}
-
-
-
 /* MATCH QUESTION TABLE */
 
 .paper-match-table {
@@ -2203,7 +1424,7 @@ button {
 .paper-match-table td {
   border: 1px solid #333;
   padding: 9px 10px;
-  text-align: right;
+  text-align: start;
   vertical-align: middle;
   font-size: 14px;
 }
@@ -2239,4 +1460,420 @@ button {
 .paper-match-table tr {
   break-inside: avoid;
   page-break-inside: avoid;
+}
+
+
+/* =========================================
+   A4 PAGES
+========================================= */
+
+#paper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: max-content;
+  margin: 0 auto;
+  padding: 12px;
+}
+
+.paper-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  width: 210mm;
+  height: 297mm;
+  padding: 12mm;
+  background: #fff;
+  color: #000;
+  border: 1.5px solid #26364b;
+  box-shadow: 0 3px 15px rgba(0, 0, 0, 0.13);
+}
+
+/* الإطار الداخلي */
+.paper-page::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 3px solid #000;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.paper-page-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.paper-page-content > .exam-header {
+  flex: 0 0 auto;
+}
+
+.paper-page-questions {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.paper-page img {
+  max-width: 100%;
+}
+
+.paper-footer {
+  text-align: center;
+  padding-top: 5px;
+  font-size: 11px;
+}
+
+.paper-group-heading {
+  break-after: avoid;
+}
+
+.paper-sub-question,
+.wordbank-questions .paper-qline,
+.paper-match-table tr {
+  break-inside: avoid;
+}
+
+.wordbank-questions {
+  display: block;
+}
+
+.passage {
+  white-space: pre-wrap;
+}
+
+
+/* =========================================
+   ENGLISH (LTR) PAPER
+========================================= */
+
+#paper[dir="ltr"] .exam-header-layout {
+  direction: rtl;
+}
+
+#paper[dir="ltr"] :is(.exam-score-area, .exam-score-label, .exam-score-value,
+  .exam-center, .exam-school-area, .exam-student-info) {
+  direction: ltr;
+}
+
+#paper[dir="ltr"] .exam-score-area {
+  justify-content: flex-end;
+}
+
+
+/* =========================================
+   MATH
+========================================= */
+
+.math-img {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.sub-question-heading,
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* الزر في أقصى اليسار */
+.math-open-btn {
+  margin-inline-start: auto;
+  padding: 5px 11px;
+  border: 1px solid #93c5fd;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.field-math-preview {
+  padding: 6px 10px;
+  background: #f8fafc;
+  border-radius: 8px;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.math-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  background: #17243a99;
+}
+
+.math-overlay[hidden] {
+  display: none;
+}
+
+.math-dialog {
+  width: min(720px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 16px;
+  background: #fff;
+  border-radius: 14px;
+}
+
+.math-head,
+.math-actions,
+.math-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.math-head {
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.math-head h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--navy);
+}
+
+.math-input math-field {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px;
+  font-size: 24px;
+  border: 2px solid var(--blue);
+  border-radius: 10px;
+}
+
+.math-tabs {
+  gap: 5px;
+  margin: 12px 0 8px;
+}
+
+.math-tabs button {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #edf2f8;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.math-tabs button.active {
+  background: var(--navy);
+  color: #fff;
+}
+
+.math-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  height: 190px;
+  overflow: auto;
+  margin-bottom: 8px;
+}
+
+.math-keys button {
+  min-width: 46px;
+  min-height: 42px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 16px;
+}
+
+.math-keys button:hover,
+.math-keys button:focus-visible {
+  border-color: var(--blue);
+  background: #eff6ff;
+}
+
+.math-matrix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.math-matrix span {
+  width: 130px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.math-keys .math-matrix button {
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.math-source {
+  width: 100%;
+  min-height: 60px;
+  font-family: monospace;
+}
+
+.math-preview-label {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.math-preview {
+  min-height: 48px;
+  padding: 8px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  text-align: center;
+  font-size: 18px;
+  overflow: auto;
+}
+
+
+/* =========================================
+   PRINT / PDF
+========================================= */
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .app-header,
+  .editor-panel,
+  .tabbar,
+  .math-overlay,
+  .preview-panel .panel-head {
+    display: none !important;
+  }
+
+  .workspace,
+  .preview-panel {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  .preview-wrap {
+    padding: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  #paper {
+    display: block !important;
+    width: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    zoom: 1 !important;
+  }
+
+  .paper-page {
+    box-shadow: none !important;
+    overflow: hidden !important;
+    break-after: page;
+  }
+
+  .paper-page:last-child {
+    break-after: auto;
+  }
+}
+
+#paper[dir="rtl"] {
+  font-family: "Cairo", "Times New Roman", serif;
+}
+
+
+/* =========================================
+   COMPACT SPACING BETWEEN QUESTIONS
+========================================= */
+
+#paper .paper-section { margin: 0 0 7px; }
+#paper .paper-section.bonus { padding: 6px; }
+#paper .paper-group-heading { padding: 4px 10px; margin-bottom: 4px; }
+#paper .paper-group-body .paper-qline { margin: 3px 0; }
+#paper .paper-sub-question { margin: 3px 0 5px; }
+#paper .paper-sub-question .paper-qline { margin-bottom: 1px; }
+#paper .paper-options { margin-top: 1px; margin-bottom: 3px; gap: 2px 14px; }
+#paper .paper-match-table { margin: 4px 0; }
+#paper .paper-match-table :is(th, td) { padding: 4px 8px; }
+#paper .word-bank { padding: 6px; margin-bottom: 5px; }
+#paper .wordbank-questions { margin-top: 5px; }
+#paper .passage { margin-top: 4px; margin-bottom: 4px; padding: 6px 10px; }
+#paper .answer-lines,
+#paper .four-line,
+#paper .blank-answer { margin-top: 3px; margin-bottom: 3px; }
+#paper .exam-header { margin-bottom: 8px; }
+
+
+/* =========================================
+   MATH DIRECTION
+========================================= */
+
+.math-direction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.math-direction button {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #edf2f8;
+  color: var(--navy);
+}
+
+.math-direction button.active {
+  background: var(--green);
+  color: #fff;
+}
+
+.math-rtl-note {
+  display: none;
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.math-overlay.is-rtl .math-rtl-note {
+  display: block;
+}
+
+.math-overlay.is-rtl .math-preview {
+  font-size: 26px;
 }

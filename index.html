@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#17243A" />
 
-    <title>منشئ الامتحانات الذكي | Smart Exam Builder</title>
+    <title>منشئ الامتحانات  |  Exam Builder</title>
     <link rel="icon" type="image/webp" href="logo_appbar.webp">
 
     <!-- Google Fonts -->
@@ -19,7 +19,7 @@
     />
 
     <!-- CSS -->
-    <link rel="stylesheet" href="style.css?v=3" />
+    <link rel="stylesheet" href="style.css?v=5" />
   </head>
 
   <body>
@@ -34,29 +34,31 @@
 </div>
 
         <div>
-          منشئ الامتحانات الذكي
+          منشئ الامتحانات 
 
           <small style="display: block; font: 11px Inter; color: #cbd5e1">
-            SMART EXAM BUILDER
+            EXAM BUILDER
           </small>
         </div>
       </div>
 
-      <div class="header-actions">
+      <div class="header-actions" id="workspaceActions" hidden>
 
-        <button class="btn btn-outline hide-mobile" id="newBtn">
-          امتحان جديد
-        </button>
+        <button type="button" class="btn btn-light" id="importBtn">استيراد</button>
+<input type="file" id="importFileInput" accept=".txt" hidden />
+  <button type="button" class="btn btn-outline" id="newBtn">امتحان جديد</button>
 
-        <button class="btn btn-light" id="printBtn">
-          طباعة / PDF
-        </button>
-
-        <button class="btn btn-primary" id="pngBtn">
-          حفظ PNG
-        </button>
-
-      </div>
+  <div class="export-menu-wrap">
+    <button type="button" class="btn btn-primary" id="exportBtn" aria-expanded="false">
+      تصدير ▾
+    </button>
+    <div class="export-menu" id="exportMenu" hidden>
+      <button type="button" class="export-item" data-export="print">طباعة  PDF</button>
+      <button type="button" class="export-item" data-export="png">حفظ كـ PNG </button>
+      <button type="button" class="export-item" data-export="file">تصدير ملف</button>
+    </div>
+  </div>
+</div>
     </header>
 
 
@@ -97,6 +99,18 @@
         </div>
 
       </div>
+      <a class="mode-card" href="timetable.html" style="display:block;margin-top:18px;text-decoration:none">
+        <div class="emoji">🗓️</div>
+        <h2>إنشاء جدول مدرستك</h2>
+        <p>وزّع الحصص تلقائياً بدون تعارض، مع جداول للشعب والمعلمين.</p>
+      </a>
+      <section class="home-history" id="homeHistory" hidden>
+  <div class="home-history-head">
+    <h3>آخر العمليات</h3>
+    <button type="button" class="btn btn-soft" id="openFullHistoryBtn">عرض الكل</button>
+  </div>
+  <div class="history-list" id="homeHistoryList"></div>
+</section>
     </main>
 
 
@@ -249,7 +263,7 @@
               </button>
 
               <label class="toggle">
-                <input type="checkbox" id="hindiToggle" checked />
+                <input type="checkbox" id="arToggle" checked />
                 أرقام عربية 
               </label>
 
@@ -415,9 +429,11 @@
     <script src="https://cdn.jsdelivr.net/npm/mathlive@0.111.4/mathlive.min.js"></script>
 
     <!-- Main JavaScript -->
-    <script src="translate.js?v=3"></script>
-    <script src="math.js?v=3"></script>
-    <script src="script.js?v=3"></script>
+    <script src="dialog.js?v=5"></script>
+    <script src="history.js?v=5"></script>
+    <script src="translate.js?v=5"></script>
+    <script src="math.js?v=5"></script>
+    <script src="script.js?v=5"></script>
 
   </body>
 </html>

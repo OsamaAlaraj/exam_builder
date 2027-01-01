@@ -14,12 +14,12 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 const state = {
   mode: "official",
   lang: "ar",
-  hindi: true,
+  arabicNumbers: true,
 
   questions: [],
 
   wizardMode: null,
-  wizardStep: "header",
+  wizardStep: "language",
   completedSteps: [],
 };
 
@@ -53,7 +53,7 @@ const questionTypes = {
   mcq: "اختيار من متعدد",
   tf: "صح أو خطأ",
   complete: "أكمل الفراغ",
-  essay: "مقالي / حل",
+  essay: "مقالي",
   match: "وصل",
   passage: "قطعة فهم",
   wordbank: "صندوق كلمات",
@@ -70,6 +70,32 @@ const questionDefaults = {
   wordbank: "صندوق الكلمات",
   bonus: "السؤال الإضافي",
 };
+
+const ordinalAr = [
+  "الأول",
+  "الثاني",
+  "الثالث",
+  "الرابع",
+  "الخامس",
+  "السادس",
+  "السابع",
+  "الثامن",
+  "التاسع",
+  "العاشر",
+];
+
+const ordinalEn = [
+  "First",
+  "Second",
+  "Third",
+  "Fourth",
+  "Fifth",
+  "Sixth",
+  "Seventh",
+  "Eighth",
+  "Ninth",
+  "Tenth",
+];
 
 const optionLetters = ["أ", "ب", "ج", "د"];
 
@@ -108,7 +134,7 @@ function isAr() {
 
 // أرقام واجهة الإعدادات (لا تتأثر بلغة الورقة)
 function num(n) {
-  return state.hindi
+  return state.arabicNumbers
     ? String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d])
     : String(n);
 }
@@ -125,7 +151,7 @@ function tr(value) {
 
 // نص + صيغ رياضية كما يظهر في الورقة
 function paperText(value, blanks = false) {
-  return MathTools.rich(tr(value), { blanks, hindi: isAr() && state.hindi });
+  return MathTools.rich(tr(value), { blanks, arabicNumbers: isAr() && state.arabicNumbers });
 }
 
 function splitWords(value) {
@@ -325,15 +351,15 @@ function normalizeQuestion(old) {
    5. QUESTIONS MANAGEMENT
 ========================================= */
 
-function addQuestion(type) {
+async function addQuestion(type) {
   if (isQuestionTypeAlreadyUsed(type)) {
     const typeName = questionTypes[type] || "هذا النوع";
 
-    alert(
-      `تنبيه!\n\n` +
-      `لا يمكن إضافة سؤال جديد من نوع "${typeName}".\n\n` +
-      `هذا النوع موجود بالفعل ضمن أسئلة الامتحان.\n\n` +
-      `يمكنك تعديل السؤال الموجود أو حذفه أولاً لإضافة سؤال جديد من هذا النوع.`
+    await Dialog.alert(
+      `لا يمكن إضافة سؤال جديد من نوع "${typeName}".\n` +
+      `هذا النوع موجود بالفعل ضمن أسئلة الامتحان.\n` +
+      `يمكنك تعديل السؤال الموجود أو حذفه أولاً لإضافة سؤال جديد من هذا النوع.`,
+      "تنبيه!"
     );
 
     return;
@@ -442,10 +468,18 @@ function moveQ(id, direction) {
   save();
 }
 
-function deleteQ(id) {
-  if (!confirm("هل تريد حذف السؤال الرئيسي وجميع فقراته؟")) {
+async function deleteQ(id) {
+  const q = getQuestion(id);
+  const typeName = questionTypes[q.type] || "هذا النوع";
+  if (!await Dialog.confirm(
+    `هل تريد حذف السؤال "${typeName}" وجميع فقراته؟`,
+    "تأكيد الحذف",
+    { variant: "danger", okText: "حذف" }
+  )) {
     return;
   }
+
+  ExamHistory.auto("قبل حذف سؤال");
 
   state.questions = state.questions.filter((q) => q.id !== id);
 
@@ -526,7 +560,7 @@ function validateQuestion(q) {
   return "";
 }
 
-function finishQuestion(id) {
+async function finishQuestion(id) {
   const q = getQuestion(id);
 
   if (!q) return;
@@ -534,7 +568,7 @@ function finishQuestion(id) {
   const error = validateQuestion(q);
 
   if (error) {
-    alert(error);
+    await Dialog.alert(error);
     return;
   }
 
@@ -1159,7 +1193,9 @@ function updateScore() {
 ========================================= */
 
 function paperQuestion(q, index) {
-  const number = paperNum(index + 1);
+  const number = isAr()
+  ? (ordinalAr[index] || paperNum(index + 1))
+  : (ordinalEn[index] || String(index + 1));
 
   const title = paperText(q.title || labels().q);
 
@@ -1795,14 +1831,12 @@ function paginatePaper() {
 
 function getWizardOrder() {
   return state.mode === "official"
-    ? ["header", "language", "questions"]
+    ? ["language", "header", "questions"] 
     : ["language", "questions"];
 }
 
 function getFirstWizardStep() {
-  return state.mode === "official"
-    ? "header"
-    : "language";
+  return "language";
 }
 
 function isStepCompleted(step) {
@@ -1881,9 +1915,9 @@ function getLanguageSummary() {
     ? "العربية RTL"
     : "English LTR";
 
-  const numbers = state.hindi
-    ? "الأرقام الهندية مفعّلة"
-    : "الأرقام الهندية غير مفعّلة";
+  const numbers = state.arabicNumbers
+    ? "الأرقام العربية مفعّلة"
+    : "الأرقام العربية غير مفعّلة";
 
   return `${language} • ${numbers}`;
 }
@@ -2075,6 +2109,12 @@ function start(mode) {
   $("#welcome")?.classList.add("hidden");
   $("#workspace")?.classList.add("active");
 
+  const workspaceActions = $("#workspaceActions");
+  if (workspaceActions) workspaceActions.hidden = false;
+
+  const homeHistory = $("#homeHistory");
+  if (homeHistory) homeHistory.hidden = true;
+
   renderEditor();
   renderPaper();
 
@@ -2137,11 +2177,6 @@ function localizeDropdowns() {
 function setLang(lang) {
   state.lang = lang;
 
-  if (lang === "en") {
-    Translator.askConsent();
-    Translator.retry();
-  }
-
   syncLanguageButtons();
   localizeDropdowns();
   renderPaper();
@@ -2163,13 +2198,13 @@ $("#saveLanguageBtn")?.addEventListener("click", () => {
   completeWizardStep("language");
 });
 
-$("#saveQuestionsBtn")?.addEventListener("click", () => {
+$("#saveQuestionsBtn")?.addEventListener("click", async () => {
   const unfinished = state.questions.find(
     (q) => !q.completed,
   );
 
   if (unfinished) {
-    alert("يرجى إنهاء جميع الأسئلة أولاً قبل إكمال هذه المرحلة.");
+    await Dialog.alert("يرجى إنهاء جميع الأسئلة أولاً قبل إكمال هذه المرحلة.");
     editQuestion(unfinished.id);
     return;
   }
@@ -2190,17 +2225,20 @@ $("#wizardSteps")?.addEventListener("click", (e) => {
    17. MODE SELECTION
 ========================================= */
 
-$$(".mode-card").forEach((card) => {
-  card.addEventListener("click", () => {
+$$(".mode-card[data-mode]").forEach((card) => {
+  card.addEventListener("click", async () => {
+    const mode = card.dataset.mode;
+    const defaultName = mode === "official" ? "امتحان رسمي" : "ورقة عمل";
+    const name = await Dialog.prompt("أدخل اسم الامتحان:", defaultName, "اسم الامتحان");
+    if (!name) return;
 
-    start(card.dataset.mode);
+    start(mode);
+    setVal("subject", name);
+    ExamHistory.saveAs(name);
+    save();
 
     const tabbar = $("#tabbar");
-
-    if (tabbar) {
-      tabbar.hidden = false;
-    }
-
+    if (tabbar) tabbar.hidden = false;
   });
 });
 
@@ -2356,7 +2394,7 @@ $("#questionsEditor")?.addEventListener("click", (e) => {
     if (target !== focusedField) {
       target.setSelectionRange(target.value.length, target.value.length);
     }
-    MathTools.open(target, { hindi: isAr() && state.hindi, arabic: isAr() });
+    MathTools.open(target, { arabicNumbers: isAr() && state.arabicNumbers,});
     return;
   }
 
@@ -2426,12 +2464,12 @@ if ($("#englishBtn")) {
 }
 
 /* =========================================
-   24. HINDI NUMBERS
+   24. arabic NUMBERS
 ========================================= */
 
-if ($("#hindiToggle")) {
-  $("#hindiToggle").onchange = (e) => {
-    state.hindi = e.target.checked;
+if ($("#arToggle")) {
+  $("#arToggle").onchange = (e) => {
+    state.arabicNumbers = e.target.checked;
 
     renderPaper();
     renderWizardSummary();
@@ -2449,10 +2487,16 @@ async function preparePaper() {
   $("#welcome")?.classList.add("hidden");
   $("#workspace")?.classList.add("active", "show-preview");
 
+  const workspaceActions = $("#workspaceActions");
+  if (workspaceActions) workspaceActions.hidden = false;
+
+  const homeHistory = $("#homeHistory");
+  if (homeHistory) homeHistory.hidden = true;
+
+  $("#workspace")?.classList.add("active", "show-preview");
+
   if (!isAr()) {
-    Translator.retry();
     renderPaper();
-    await Translator.flush();
   }
 
   await document.fonts.ready;
@@ -2462,15 +2506,23 @@ async function preparePaper() {
   );
 
   if (!isAr() && Translator.isUntranslated($("#paper").innerText)) {
-    return confirm("بعض نصوص الورقة لم تُترجم إلى الإنجليزية. هل تريد المتابعة؟");
+    return await Dialog.confirm("بعض نصوص الورقة لم تُترجم إلى الإنجليزية. هل تريد المتابعة؟");
   }
   return true;
 }
 
+// if ($("#printBtn")) {
+//   $("#printBtn").onclick = async () => {
+//     if (await preparePaper()) window.print();
+//   };
+// }
+
+async function runPrint() {
+  if (await preparePaper()) window.print();
+}
+
 if ($("#printBtn")) {
-  $("#printBtn").onclick = async () => {
-    if (await preparePaper()) window.print();
-  };
+  $("#printBtn").onclick = runPrint;
 }
 
 /* =========================================
@@ -2478,111 +2530,179 @@ if ($("#printBtn")) {
 ========================================= */
 
 
-if ($("#pngBtn")) {
-  $("#pngBtn").onclick = async () => {
-    if (!(await preparePaper())) return;
+async function runExportPng() {
+  if (!(await preparePaper())) return;
 
-    const pages = $$("#paper .paper-page");
+  const pages = $$("#paper .paper-page");
+  if (!pages.length) {
+    await Dialog.alert("لا توجد صفحات لتصديرها.");
+    return;
+  }
 
-    if (!pages.length) {
-      alert("لا توجد صفحات لتصديرها.");
-      return;
-    }
+  if (typeof JSZip === "undefined") {
+    await Dialog.alert("تعذر تحميل مكتبة ضغط الصور.");
+    return;
+  }
 
-    if (typeof JSZip === "undefined") {
-      alert("تعذر تحميل مكتبة ضغط الصور.");
-      return;
-    }
+  const zip = new JSZip();
+  $("#paper").style.zoom = 1;
 
-    const zip = new JSZip();
+  try {
+    for (let i = 0; i < pages.length; i++) {
+      const targetWidth = 1923;
+      const targetHeight = 2720;
+      const rect = pages[i].getBoundingClientRect();
+      const scale = targetWidth / rect.width;
 
-    $("#paper").style.zoom = 1; // التصدير بالمقاس الكامل
-
-    try {
-      for (let i = 0; i < pages.length; i++) {
-
-        const targetWidth = 1923;
-        const targetHeight = 2720;
-
-        const rect = pages[i].getBoundingClientRect();
-
-        const scale = targetWidth / rect.width;
-
-        const canvas = await html2canvas(pages[i], {
-          scale,
-          backgroundColor: "#ffffff",
-          useCORS: true,
-          logging: false,
-          width: rect.width,
-          height: rect.height,
-          windowWidth: Math.max(
-            document.documentElement.clientWidth,
-            rect.width
-          ),
-        });
-
-        // ضبط الأبعاد النهائية للصورة
-        let finalCanvas = canvas;
-
-        if (
-          canvas.width !== targetWidth ||
-          canvas.height !== targetHeight
-        ) {
-          finalCanvas = document.createElement("canvas");
-
-          finalCanvas.width = targetWidth;
-          finalCanvas.height = targetHeight;
-
-          const ctx = finalCanvas.getContext("2d");
-
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, targetWidth, targetHeight);
-
-          ctx.drawImage(
-            canvas,
-            0,
-            0,
-            targetWidth,
-            targetHeight
-          );
-        }
-
-        const imageData = finalCanvas
-          .toDataURL("image/png")
-          .split(",")[1];
-
-        zip.file(
-          `page-${i + 1}.png`,
-          imageData,
-          { base64: true }
-        );
-      }
-
-      const blob = await zip.generateAsync({
-        type: "blob",
+      const canvas = await html2canvas(pages[i], {
+        scale,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        logging: false,
+        width: rect.width,
+        height: rect.height,
+        windowWidth: Math.max(document.documentElement.clientWidth, rect.width),
       });
 
-      const url = URL.createObjectURL(blob);
+      let finalCanvas = canvas;
+      if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+        finalCanvas = document.createElement("canvas");
+        finalCanvas.width = targetWidth;
+        finalCanvas.height = targetHeight;
+        const ctx = finalCanvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, targetWidth, targetHeight);
+        ctx.drawImage(canvas, 0, 0, targetWidth, targetHeight);
+      }
 
-      const link = document.createElement("a");
-
-      link.href = url;
-      link.download = "exam-pages.zip";
-
-      link.click();
-
-      setTimeout(() => {
-        URL.revokeObjectURL(url);
-      }, 1500);
-
-    } catch (error) {
-      console.error(error);
-      alert("حدث خطأ أثناء تصدير صفحات الامتحان.");
-    } finally {
-      fitPaper();
+      const imageData = finalCanvas.toDataURL("image/png").split(",")[1];
+      zip.file(`page-${i + 1}.png`, imageData, { base64: true });
     }
-  };
+
+    const blob = await zip.generateAsync({ type: "blob" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "exam-pages.zip";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  } catch (error) {
+    console.error(error);
+    await Dialog.alert("حدث خطأ أثناء تصدير صفحات الامتحان.");
+  } finally {
+    fitPaper();
+  }
 }
+
+if ($("#pngBtn")) {
+  $("#pngBtn").onclick = runExportPng;
+}
+
+// if ($("#pngBtn")) {
+//   $("#pngBtn").onclick = async () => {
+//     if (!(await preparePaper())) return;
+
+//     const pages = $$("#paper .paper-page");
+
+//     if (!pages.length) {
+//       await Dialog.alert("لا توجد صفحات لتصديرها.");
+//       return;
+//     }
+
+//     if (typeof JSZip === "undefined") {
+//       await Dialog.alert("تعذر تحميل مكتبة ضغط الصور.");
+//       return;
+//     }
+
+//     const zip = new JSZip();
+
+//     $("#paper").style.zoom = 1; // التصدير بالمقاس الكامل
+
+//     try {
+//       for (let i = 0; i < pages.length; i++) {
+
+//         const targetWidth = 1923;
+//         const targetHeight = 2720;
+
+//         const rect = pages[i].getBoundingClientRect();
+
+//         const scale = targetWidth / rect.width;
+
+//         const canvas = await html2canvas(pages[i], {
+//           scale,
+//           backgroundColor: "#ffffff",
+//           useCORS: true,
+//           logging: false,
+//           width: rect.width,
+//           height: rect.height,
+//           windowWidth: Math.max(
+//             document.documentElement.clientWidth,
+//             rect.width
+//           ),
+//         });
+
+//         // ضبط الأبعاد النهائية للصورة
+//         let finalCanvas = canvas;
+
+//         if (
+//           canvas.width !== targetWidth ||
+//           canvas.height !== targetHeight
+//         ) {
+//           finalCanvas = document.createElement("canvas");
+
+//           finalCanvas.width = targetWidth;
+//           finalCanvas.height = targetHeight;
+
+//           const ctx = finalCanvas.getContext("2d");
+
+//           ctx.fillStyle = "#ffffff";
+//           ctx.fillRect(0, 0, targetWidth, targetHeight);
+
+//           ctx.drawImage(
+//             canvas,
+//             0,
+//             0,
+//             targetWidth,
+//             targetHeight
+//           );
+//         }
+
+//         const imageData = finalCanvas
+//           .toDataURL("image/png")
+//           .split(",")[1];
+
+//         zip.file(
+//           `page-${i + 1}.png`,
+//           imageData,
+//           { base64: true }
+//         );
+//       }
+
+//       const blob = await zip.generateAsync({
+//         type: "blob",
+//       });
+
+//       const url = URL.createObjectURL(blob);
+
+//       const link = document.createElement("a");
+
+//       link.href = url;
+//       link.download = "exam-pages.zip";
+
+//       link.click();
+
+//       setTimeout(() => {
+//         URL.revokeObjectURL(url);
+//       }, 1500);
+
+//     } catch (error) {
+//       console.error(error);
+//       await Dialog.alert("حدث خطأ أثناء تصدير صفحات الامتحان.");
+//     } finally {
+//       fitPaper();
+//     }
+//   };
+// }
 
 
 /* =========================================
@@ -2590,10 +2710,15 @@ if ($("#pngBtn")) {
 ========================================= */
 
 if ($("#newBtn")) {
-  $("#newBtn").onclick = () => {
-    if (!confirm("هل تريد مسح الامتحان الحالي والبدء من جديد؟")) {
+  $("#newBtn").onclick = async () => {
+    if (!(await Dialog.confirm("هل تريد مسح الامتحان الحالي والبدء من جديد؟"))) {
       return;
     }
+
+    const name = await Dialog.prompt("اسم الامتحان الجديد:", "", "امتحان جديد");
+    if (!name) return;
+
+    ExamHistory.auto("امتحان جديد");
 
     localStorage.removeItem("smartExamBuilder");
 
@@ -2605,6 +2730,7 @@ if ($("#newBtn")) {
     fields.forEach((id) => {
       setVal(id, defaults[id]);
     });
+    setVal("subject", name);
 
     renderEditor();
     renderPaper();
@@ -2612,9 +2738,9 @@ if ($("#newBtn")) {
 
     if ($("#workspace")?.classList.contains("active")) {
       showWizardStep(getFirstWizardStep());
-    } else {
-      save();
     }
+    save();
+    ExamHistory.saveAs(name);
   };
 }
 
@@ -2657,9 +2783,9 @@ $("#questionsEditor")?.addEventListener("focusin", (e) => {
 
 load();
 
-// استعادة الأرقام الهندية
-if ($("#hindiToggle")) {
-  $("#hindiToggle").checked = state.hindi;
+// استعادة الأرقام العربية
+if ($("#arToggle")) {
+  $("#arToggle").checked = state.arabicNumbers;
 }
 
 // استعادة أزرار اللغة
@@ -2678,10 +2804,17 @@ renderPaper();
 // إظهار ملخص الخطوات
 renderWizardSummary();
 
+const isWorkspaceActive = $("#workspace")?.classList.contains("active");
+const workspaceActions = $("#workspaceActions");
+if (workspaceActions) workspaceActions.hidden = !isWorkspaceActive;
+
+ExamHistory.mountHome($("#homeHistoryList"), 3);
+const openFullHistoryBtn = $("#openFullHistoryBtn");
+if (openFullHistoryBtn) openFullHistoryBtn.onclick = ExamHistory.show;
+
 // حفظ البنية بعد ترحيل البيانات القديمة
 save();
 
-document.addEventListener("translations-ready", renderPaper);
 document.fonts.ready.then(renderPaper);
 window.addEventListener("resize", fitPaper);
 
@@ -2689,4 +2822,125 @@ window.addEventListener("resize", fitPaper);
 window.addEventListener("mathjax-ready", () => {
   renderEditor();
   renderPaper();
+});
+
+
+// متابعة فتح امتحان من السجل بعد إعادة التحميل
+const opened = sessionStorage.getItem("openExam");
+if (opened) {
+  sessionStorage.removeItem("openExam");
+  start(opened);
+  const tabbar = $("#tabbar");
+  if (tabbar) tabbar.hidden = false;
+}
+
+// =========================================
+// 33. EXPORT & IMPORT MENU
+// =========================================
+const exportBtn = $("#exportBtn");
+const exportMenu = $("#exportMenu");
+const importBtn = $("#importBtn");
+const importFileInput = $("#importFileInput");
+
+function closeExportMenu() {
+  if (!exportMenu) return;
+  exportMenu.hidden = true;
+  exportBtn?.setAttribute("aria-expanded", "false");
+}
+
+function applyImportedExam(shared) {
+  const incomingState = shared.data.state || {};
+  Object.assign(state, incomingState);
+  delete state.logo;
+  delete state.showLogo;
+
+  state.questions = Array.isArray(incomingState.questions)
+    ? incomingState.questions.map(normalizeQuestion).filter(Boolean)
+    : [];
+
+  if (!Array.isArray(state.completedSteps)) {
+    state.completedSteps = [];
+  }
+
+  fields.forEach((id) => {
+    setVal(id, shared.data.values?.[id] ?? defaults[id]);
+  });
+
+  syncLanguageButtons();
+  localizeDropdowns();
+  if ($("#arToggle")) $("#arToggle").checked = state.arabicNumbers;
+
+  renderEditor();
+  renderPaper();
+  renderWizardSummary();
+  save();
+}
+
+exportBtn?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (!exportMenu) return;
+  const next = !exportMenu.hidden;
+  closeExportMenu();
+  if (!next) {
+    exportMenu.hidden = false;
+    exportBtn.setAttribute("aria-expanded", "true");
+  }
+});
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".export-menu-wrap")) closeExportMenu();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeExportMenu();
+});
+
+exportMenu?.addEventListener("click", async (e) => {
+  const type = e.target.closest("[data-export]")?.dataset.export;
+  if (!type) return;
+  closeExportMenu();
+
+  if (type === "print") {
+    await runPrint();
+  } else if (type === "png") {
+    await runExportPng();
+  } else if (type === "file") {
+    save();
+    const raw = localStorage.getItem("smartExamBuilder");
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    const name = (getVal("subject") || "exam").trim() || "exam";
+    await ExamHistory.send({ name, data });
+  }
+});
+
+importBtn?.addEventListener("click", () => {
+  importFileInput?.click();
+});
+
+importFileInput?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  let shared = null;
+  try {
+    shared = JSON.parse(await file.text());
+    if (
+      shared.type !== "smart-exam" ||
+      !Array.isArray(shared.data?.state?.questions)
+    ) {
+      shared = null;
+    }
+  } catch {
+    shared = null;
+  }
+
+  // يفرّغ الحقل، يضيف للسجل، يحدّث الرئيسية، ويعرض التنبيه الموحد عند الخطأ
+  await ExamHistory.importFile(e);
+
+  // لا نُعدّل الجلسة الحالية إلا إذا كان الملف صالحاً فعلاً
+  if (!shared) return;
+
+  ExamHistory.auto("قبل استيراد ملف");
+  applyImportedExam(shared);
 });

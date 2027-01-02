@@ -19,13 +19,6 @@ const ExamHistory = (() => {
 
   function auto() {}
 
-  function open(data) {
-    auto("قبل فتح امتحان آخر");
-    localStorage.setItem(CURRENT, JSON.stringify(data));
-    sessionStorage.setItem("openExam", data.state.mode || "official");
-    location.reload();
-  }
-
   async function send(item) {
     const name = `${item.name.replace(/[\\/:*?"<>|]/g, " ")}.exam.txt`;
     const file = new File([JSON.stringify({ type: "smart-exam", name: item.name, data: item.data })], name, { type: "text/plain" });
@@ -72,22 +65,7 @@ const ExamHistory = (() => {
     document.body.appendChild(box);
     render();
   }
-
-  function renderList(container, limit = null) {
-    if (!container) return;
-    const list = read();
-    const items = typeof limit === "number" ? list.slice(0, limit) : list;
-    container.replaceChildren(...items.map((item) => {
-      const row = document.createElement("div");
-      row.className = "history-row";
-      row.dataset.id = item.id;
-      row.innerHTML = `<div class="history-row-info"><strong></strong><small>${item.auto ? "تلقائي • " : ""}${new Date(item.time).toLocaleString("ar")}</small></div>
-        <div class="history-row-actions">${[["open", "فتح"], ["rename", "تعديل الاسم"], ["send", "إرسال"], ["delete", "حذف"]]
-          .map(([a, t]) => `<button type="button" class="btn btn-soft" data-a="${a}">${t}</button>`).join("")}</div>`;
-      row.querySelector("strong").textContent = item.name;
-      return row;
-    }));
-  }
+  
   function renderList(container, limit = null) {
     if (!container) return;
     const list = read();
@@ -123,7 +101,10 @@ const ExamHistory = (() => {
     const list = read();
     const item = list.find((x) => x.id === row.dataset.id);
     if (!item) return;
-    if (action === "open" && await Dialog.confirm(`فتح «${item.name}»؟`)) return open(item.data);
+    if (action === "open" && await Dialog.confirm(`فتح «${item.name}»؟`)) {
+  save();
+  return open(item);
+}
     if (action === "send") return send(item);
     if (action === "rename") {
       const name = await Dialog.prompt("الاسم الجديد:", item.name);
@@ -162,13 +143,33 @@ const ExamHistory = (() => {
     refresh();
   }
 
-  function saveAs(name) {
-    const clean = String(name ?? "").trim();
-    if (!clean) return false;
-    const ok = write([entry(clean, snapshot()), ...read()]);
-    if (ok) homeRefresh?.();
-    return ok;
-  }
+  function update(id, data) {
+  if (!id || !data) return false;
+  const list = read();
+  const item = list.find((x) => x.id === id);
+  if (!item) return false;
+  item.data = data;
+  item.time = Date.now();
+  return write(list);
+}
 
-  return { show, auto, mountHome, send, importFile, saveAs};
+function saveAs(name) {
+  const clean = String(name ?? "").trim();
+  if (!clean) return null;
+  const item = entry(clean, snapshot());
+  const ok = write([item, ...read()]);
+  if (ok) homeRefresh?.();
+  return ok ? item.id : null;
+}
+
+function open(item) {
+  const data = item?.data ?? item;
+  if (!data) return;
+  if (item?.id && data?.state) data.state.activeId = item.id;
+  localStorage.setItem(CURRENT, JSON.stringify(data));
+  sessionStorage.setItem("openExam", data.state?.mode || "official");
+  location.reload();
+}
+
+return { show, auto, mountHome, send, importFile, saveAs, update };
 })();

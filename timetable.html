@@ -19,6 +19,9 @@ caption{font-weight:800;font-size:15px;padding:6px}
 .off button.on{background:var(--danger);color:#fff}
 @page{size:A4 landscape;margin:10mm}
 @media print{.editor-panel,.tools,.panel-head{display:none!important}main{display:block;padding:0}.panel{border:0;box-shadow:none}.scroll{overflow:visible}table{break-inside:avoid}#out.separate table{break-after:page}}
+.line{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.line input{padding:7px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.line input.short{width:80px}
 </style>
 </head>
 <body>
@@ -30,11 +33,13 @@ caption{font-weight:800;font-size:15px;padding:6px}
     <div class="field"><label>أيام الدوام</label><input id="days" type="number" min="1" max="7" value="5"></div>
     <div class="field"><label>الحصص اليومية</label><input id="periods" type="number" min="1" max="10" value="7"></div>
   </div>
-  <div class="row">
-    <div class="field"><label>الصفوف والشعب (صف في كل سطر)</label><textarea id="classes" placeholder="السابع: أ، ب، ج"></textarea></div>
-    <div class="field"><label>المواد ونصابها الأسبوعي</label><textarea id="subjects" placeholder="الرياضيات: 5"></textarea></div>
-    <div class="field"><label>المعلمون (اسم في كل سطر)</label><textarea id="teachers" placeholder="أحمد"></textarea></div>
-  </div>
+  <div class="section-title">الصفوف والشعب</div><div id="classRows"></div>
+  <button class="btn btn-soft" data-new="class">＋ صف</button>
+  <div class="section-title">المواد ونصابها الأسبوعي</div><div id="subjectRows"></div>
+  <button class="btn btn-soft" data-new="subject">＋ مادة</button>
+  <div class="section-title">المعلمون</div><div id="teacherRows"></div>
+  <button class="btn btn-soft" data-new="teacher">＋ معلم</button>
+  <div hidden><textarea id="classes"></textarea><textarea id="subjects"></textarea><textarea id="teachers"></textarea></div>
   <div class="section-title">الإسناد: من يدرّس ماذا ولأي شعبة</div>
   <div id="assign"></div>
   <button class="btn btn-soft" id="add">＋ إضافة إسناد</button>
@@ -57,5 +62,5 @@ caption{font-weight:800;font-size:15px;padding:6px}
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="dialog.js?v=5"></script>
-<script src="timetable.js?v=5"></script>
+<script src="timetable.js?v=6"></script>
 </body></html>

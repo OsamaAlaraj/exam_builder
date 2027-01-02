@@ -45,9 +45,11 @@ const ExamHistory = (() => {
       // الملف قادم من جهة خارجية: نقبل معرفات ونصوصاً آمنة فقط
       if (JSON.stringify(shared.data.state.questions, (k, v) => (k === "id" && !/^[\w-]+$/.test(v) ? undefined : v)) !==
           JSON.stringify(shared.data.state.questions)) throw new Error();
-      write([entry(String(shared.name || file.name), shared.data), ...read()]);
+      const item = entry(String(shared.name || file.name), shared.data);
+      if (!write([item, ...read()])) return null;
       homeRefresh?.();
       render();
+      return item.id;
     } catch (err) {
       Dialog.alert("الملف غير صالح أو ليس ملف امتحان.");
     }
@@ -103,7 +105,7 @@ const ExamHistory = (() => {
     if (!item) return;
     if (action === "open" && await Dialog.confirm(`فتح «${item.name}»؟`)) {
   save();
-  return open(item);
+  return open(read().find((x) => x.id === item.id)); // أحدث نسخة
 }
     if (action === "send") return send(item);
     if (action === "rename") {
@@ -166,6 +168,7 @@ function open(item) {
   const data = item?.data ?? item;
   if (!data) return;
   if (item?.id && data?.state) data.state.activeId = item.id;
+  window.examSwitching = true; // حتى لا تُكتب البيانات القديمة فوق المفتوحة
   localStorage.setItem(CURRENT, JSON.stringify(data));
   sessionStorage.setItem("openExam", data.state?.mode || "official");
   location.reload();

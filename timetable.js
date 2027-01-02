@@ -51,6 +51,74 @@ function renderInputs() {
     }</div>`).join("")}</div>`).join("");
 }
 
+/* ---------- حقول الإدخال المنفصلة ---------- */
+
+const attr = (v) => `value="${esc(v)}" data-old="${esc(v)}"`;
+const remove = '<button class="btn btn-danger" data-rm aria-label="حذف">✕</button>';
+const section = (v = "") => `<input class="short sec" placeholder="شعبة" ${attr(v)}>`;
+const rowHtml = {
+  class: (line = "") => {
+    const [grade, list = ""] = line.split(/[:：]/);
+    const parts = list.split(/[،,]/).map((s) => s.trim()).filter(Boolean);
+    return `<div class="line"><input class="name" placeholder="الصف" ${attr(grade.trim())}>
+      ${(parts.length ? parts : [""]).map(section).join("")}
+      <button class="btn btn-soft" data-sec>＋ شعبة</button>${remove}</div>`;
+  },
+  subject: (line = "") => {
+    const [name, n = ""] = line.split(/[:：]/);
+    return `<div class="line"><input class="name" placeholder="المادة" ${attr(name.trim())}>
+      <input class="short num" type="number" min="1" placeholder="حصص" value="${esc(western(n.trim()))}">${remove}</div>`;
+  },
+  teacher: (name = "") => `<div class="line"><input class="name" placeholder="اسم المعلم" ${attr(name)}>${remove}</div>`,
+};
+const BOXES = { class: "classes", subject: "subjects", teacher: "teachers" };
+
+function renderLists() {
+  for (const [kind, id] of Object.entries(BOXES)) {
+    const values = lines(id);
+    $(`#${kind}Rows`).innerHTML = (values.length ? values : [""]).map((v) => rowHtml[kind](v)).join("");
+  }
+}
+
+function syncList(kind) {
+  const box = $("#" + BOXES[kind]);
+  box.value = [...$(`#${kind}Rows`).children].map((row) => {
+    const name = row.querySelector(".name").value.trim();
+    if (!name) return "";
+    if (kind === "class") return `${name}: ${[...row.querySelectorAll(".sec")].map((i) => i.value.trim()).filter(Boolean).join("،")}`.replace(/: $/, "");
+    if (kind === "subject") return `${name}: ${row.querySelector(".num").value || 1}`;
+    return name;
+  }).filter(Boolean).join("\n");
+  box.dispatchEvent(new Event("change"));
+}
+
+for (const kind of Object.keys(BOXES)) {
+  $(`#${kind}Rows`).addEventListener("change", (e) => {
+    const input = e.target;
+    if (input.type !== "number") input.value = input.value.replace(/[:：،,]/g, " ").trim();
+    // تغيير اسم معلم أو مادة ينتقل إلى الإسنادات
+    const old = input.dataset.old;
+    if (kind !== "class" && old && input.value) {
+      data.assign.forEach((a) => { if (a[kind] === old) a[kind] = input.value; });
+      if (kind === "teacher" && data.off[old]) { data.off[input.value] = data.off[old]; delete data.off[old]; }
+    }
+    input.dataset.old = input.value;
+    syncList(kind);
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const button = e.target.closest("button");
+  if (!button) return;
+  if (button.dataset.new) $(`#${button.dataset.new}Rows`).insertAdjacentHTML("beforeend", rowHtml[button.dataset.new]());
+  else if (button.hasAttribute("data-sec")) button.insertAdjacentHTML("beforebegin", section());
+  else if (button.hasAttribute("data-rm")) {
+    const kind = button.closest("[id$=Rows]").id.replace("Rows", "");
+    button.closest(".line").remove();
+    syncList(kind);
+  }
+});
+
 /* ---------- التوليد: توزيع الأصعب أولاً، ثم إزاحة الحصص المتعارضة وإعادة وضعها ---------- */
 
 function makeLessons() {
@@ -247,7 +315,7 @@ $("#sample").onclick = async () => {
   fill({ days: 5, periods: 6, classes: "السابع: أ، ب", subjects: "الرياضيات: 5\nالعلوم: 3\nالعربية: 5", teachers: "أحمد\nسعاد\nمحمود" });
   data = { off: {}, assign: [["أحمد", "الرياضيات"], ["سعاد", "العلوم"], ["محمود", "العربية"]]
     .map(([teacher, subject]) => ({ teacher, subject, classes: [...both], double: false })) };
-  stale(); save(); renderInputs();
+  renderLists(); stale(); save(); renderInputs();
 };
 
 $("#reset").onclick = async () => {
@@ -260,4 +328,5 @@ try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   if (saved) { data = saved; fill(saved); }
 } catch (e) {}
+renderLists();
 renderInputs();

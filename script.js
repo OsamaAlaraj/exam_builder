@@ -2026,6 +2026,8 @@ function renderWizardSummary() {
 ========================================= */
 
 function save() {
+  if (window.examSwitching) return;
+
   const data = {
     state,
 
@@ -2092,6 +2094,16 @@ function load() {
   } catch (error) {
     console.warn("تعذر استعادة البيانات", error);
   }
+}
+
+// يثبّت الامتحان الحالي في سجله ويفصله قبل تجهيز امتحان جديد، حتى لا يُكتب فوقه
+function detachExam() {
+  save();
+  if (!state.activeId && state.questions.length) ExamHistory.saveAs("امتحان غير محفوظ");
+  state.activeId = null;
+  state.questions = [];
+  state.completedSteps = [];
+  state.wizardMode = null;
 }
 
 /* =========================================
@@ -2236,8 +2248,10 @@ $$(".mode-card[data-mode]").forEach((card) => {
     const name = await Dialog.prompt("أدخل اسم الامتحان:", defaultName, "اسم الامتحان");
     if (!name) return;
      
+    detachExam();
     start(mode);
     setVal("subject", name);
+    renderPaper();
     state.activeId = ExamHistory.saveAs(name);
     save();
 
@@ -2611,12 +2625,7 @@ if ($("#newBtn")) {
     const name = await Dialog.prompt("اسم الامتحان الجديد:", "", "امتحان جديد");
     if (!name) return;
 
-    ExamHistory.auto("امتحان جديد");
-
-    localStorage.removeItem("smartExamBuilder");
-
-    state.questions = [];
-    state.completedSteps = [];
+    detachExam();
     state.wizardStep = getFirstWizardStep();
     state.wizardMode = state.mode;
 
@@ -2632,7 +2641,6 @@ if ($("#newBtn")) {
     if ($("#workspace")?.classList.contains("active")) {
       showWizardStep(getFirstWizardStep());
     }
-       save();
     state.activeId = ExamHistory.saveAs(name);
     save();
 
@@ -2743,9 +2751,10 @@ function closeExportMenu() {
   exportBtn?.setAttribute("aria-expanded", "false");
 }
 
-function applyImportedExam(shared) {
+function applyImportedExam(shared, id) {
   const incomingState = shared.data.state || {};
   Object.assign(state, incomingState);
+  state.activeId = id;
   delete state.logo;
   delete state.showLogo;
 
@@ -2831,11 +2840,21 @@ importFileInput?.addEventListener("change", async (e) => {
   }
 
   // يفرّغ الحقل، يضيف للسجل، يحدّث الرئيسية، ويعرض التنبيه الموحد عند الخطأ
-  await ExamHistory.importFile(e);
+  save();
+  state.activeId = null;
+  const importedId = await ExamHistory.importFile(e);
 
   // لا نُعدّل الجلسة الحالية إلا إذا كان الملف صالحاً فعلاً
   if (!shared) return;
 
-  ExamHistory.auto("قبل استيراد ملف");
-  applyImportedExam(shared);
+  applyImportedExam(shared, importedId);
 });
+
+// لا يظهر زر التحميل لمن يستخدم التطبيق المثبت
+const isStandalone =
+  window.matchMedia("(display-mode: standalone)").matches ||
+  window.navigator.standalone === true;
+
+if (isStandalone) {
+  $("#downloadAppBtn")?.closest(".welcome-app-cta")?.remove();
+}

@@ -12,6 +12,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 ========================================= */
 
 const state = {
+  activeId: null,
   mode: "official",
   lang: "ar",
   arabicNumbers: true,
@@ -2038,6 +2039,9 @@ function save() {
       "smartExamBuilder",
       JSON.stringify(data),
     );
+    if (state.activeId) {
+      ExamHistory.update(state.activeId, data);
+    }
 
     const status = $("#saveStatus");
 
@@ -2231,11 +2235,12 @@ $$(".mode-card[data-mode]").forEach((card) => {
     const defaultName = mode === "official" ? "امتحان رسمي" : "ورقة عمل";
     const name = await Dialog.prompt("أدخل اسم الامتحان:", defaultName, "اسم الامتحان");
     if (!name) return;
-
+     
     start(mode);
     setVal("subject", name);
-    ExamHistory.saveAs(name);
+    state.activeId = ExamHistory.saveAs(name);
     save();
+
 
     const tabbar = $("#tabbar");
     if (tabbar) tabbar.hidden = false;
@@ -2511,12 +2516,6 @@ async function preparePaper() {
   return true;
 }
 
-// if ($("#printBtn")) {
-//   $("#printBtn").onclick = async () => {
-//     if (await preparePaper()) window.print();
-//   };
-// }
-
 async function runPrint() {
   if (await preparePaper()) window.print();
 }
@@ -2598,112 +2597,6 @@ if ($("#pngBtn")) {
   $("#pngBtn").onclick = runExportPng;
 }
 
-// if ($("#pngBtn")) {
-//   $("#pngBtn").onclick = async () => {
-//     if (!(await preparePaper())) return;
-
-//     const pages = $$("#paper .paper-page");
-
-//     if (!pages.length) {
-//       await Dialog.alert("لا توجد صفحات لتصديرها.");
-//       return;
-//     }
-
-//     if (typeof JSZip === "undefined") {
-//       await Dialog.alert("تعذر تحميل مكتبة ضغط الصور.");
-//       return;
-//     }
-
-//     const zip = new JSZip();
-
-//     $("#paper").style.zoom = 1; // التصدير بالمقاس الكامل
-
-//     try {
-//       for (let i = 0; i < pages.length; i++) {
-
-//         const targetWidth = 1923;
-//         const targetHeight = 2720;
-
-//         const rect = pages[i].getBoundingClientRect();
-
-//         const scale = targetWidth / rect.width;
-
-//         const canvas = await html2canvas(pages[i], {
-//           scale,
-//           backgroundColor: "#ffffff",
-//           useCORS: true,
-//           logging: false,
-//           width: rect.width,
-//           height: rect.height,
-//           windowWidth: Math.max(
-//             document.documentElement.clientWidth,
-//             rect.width
-//           ),
-//         });
-
-//         // ضبط الأبعاد النهائية للصورة
-//         let finalCanvas = canvas;
-
-//         if (
-//           canvas.width !== targetWidth ||
-//           canvas.height !== targetHeight
-//         ) {
-//           finalCanvas = document.createElement("canvas");
-
-//           finalCanvas.width = targetWidth;
-//           finalCanvas.height = targetHeight;
-
-//           const ctx = finalCanvas.getContext("2d");
-
-//           ctx.fillStyle = "#ffffff";
-//           ctx.fillRect(0, 0, targetWidth, targetHeight);
-
-//           ctx.drawImage(
-//             canvas,
-//             0,
-//             0,
-//             targetWidth,
-//             targetHeight
-//           );
-//         }
-
-//         const imageData = finalCanvas
-//           .toDataURL("image/png")
-//           .split(",")[1];
-
-//         zip.file(
-//           `page-${i + 1}.png`,
-//           imageData,
-//           { base64: true }
-//         );
-//       }
-
-//       const blob = await zip.generateAsync({
-//         type: "blob",
-//       });
-
-//       const url = URL.createObjectURL(blob);
-
-//       const link = document.createElement("a");
-
-//       link.href = url;
-//       link.download = "exam-pages.zip";
-
-//       link.click();
-
-//       setTimeout(() => {
-//         URL.revokeObjectURL(url);
-//       }, 1500);
-
-//     } catch (error) {
-//       console.error(error);
-//       await Dialog.alert("حدث خطأ أثناء تصدير صفحات الامتحان.");
-//     } finally {
-//       fitPaper();
-//     }
-//   };
-// }
-
 
 /* =========================================
    28. NEW EXAM
@@ -2739,8 +2632,10 @@ if ($("#newBtn")) {
     if ($("#workspace")?.classList.contains("active")) {
       showWizardStep(getFirstWizardStep());
     }
+       save();
+    state.activeId = ExamHistory.saveAs(name);
     save();
-    ExamHistory.saveAs(name);
+
   };
 }
 
